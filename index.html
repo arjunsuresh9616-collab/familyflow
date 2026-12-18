@@ -18,7 +18,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jak
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
-.app{max-width:600px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 4px) 16px calc(96px + env(safe-area-inset-bottom))}
+.app{max-width:600px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 4px) 16px calc(150px + env(safe-area-inset-bottom))}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800}
 h2{font-size:18px;margin:22px 0 10px;font-weight:700}
 .mute{color:var(--mute);font-size:14px}
@@ -83,6 +83,13 @@ nav.tabs svg{width:24px;height:24px}
 .err{background:var(--r);color:var(--red);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
 .center{text-align:center}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:12px;padding:12px 18px;font-weight:700;width:100%;min-height:48px}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6}
+.fab svg{width:28px;height:28px}
+.listen{width:86px;height:86px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;margin:8px auto 12px;animation:pulse 1.2s infinite}
+.listen.off{animation:none;background:var(--mute)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,142,90,.5)}70%{box-shadow:0 0 0 18px rgba(30,142,90,0)}100%{box-shadow:0 0 0 0 rgba(30,142,90,0)}}
+.said{background:var(--g2);border-radius:14px;padding:12px;font-weight:600;min-height:48px}
+.kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 10px;font-size:15px}.kv span{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -95,6 +102,7 @@ nav.tabs svg{width:24px;height:24px}
   <main id="view"><div class="empty">Loading FamilyFlow…</div></main>
 </div>
 <nav class="tabs" id="tabs" hidden><div id="tabsInner"></div></nav>
+<button class="fab" id="mic" hidden aria-label="Voice assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -160,7 +168,7 @@ const stamp = () => new Date().toISOString();
 
 // ======================= AUTH =======================
 function loginView(msg) {
-  $('#tabs').hidden = true; sync(true, '');
+  $('#tabs').hidden = true; $('#mic').hidden = true; sync(true, '');
   $('#view').innerHTML = heroArt('Welcome to FamilyFlow', 'Routines, meals, shopping and money for the whole family, in one place.') +
     (msg ? '<div class="err">' + h(msg) + '</div>' : '') +
     '<div class="card" style="margin-top:14px"><button class="gbtn" id="gsign"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-3.9-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="mute center" style="margin:10px 0 0">Only Gmail IDs added by the family admin can open FamilyFlow.</p></div>';
@@ -174,7 +182,7 @@ function loginView(msg) {
   };
 }
 function blockedView(email) {
-  $('#tabs').hidden = true;
+  $('#tabs').hidden = true; $('#mic').hidden = true;
   $('#view').innerHTML = heroArt('Not added yet', 'FamilyFlow is private to your family.') +
     '<div class="card" style="margin-top:14px"><p style="margin-top:0">Your Gmail <b>' + h(email) + '</b> is not in the family list, or access was turned off.</p><p class="mute">Ask the family admin to add this Gmail in FamilyFlow → More → Family, then tap Try again.</p><div class="row"><button class="btn" id="retry" style="flex:1">Try again</button><button class="btn ghost" id="out">Use another Gmail</button></div></div>';
   $('#retry').onclick = () => location.reload();
@@ -217,7 +225,7 @@ function start() {
       schedule();
     }, e => { console.error(name, e); if (name === 'members') blockedView(S.email); }));
   });
-  buildTabs(); $('#tabs').hidden = false; render();
+  buildTabs(); $('#tabs').hidden = false; $('#mic').hidden = false; render();
 }
 let rafId = 0;
 function schedule() { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(() => { if (!$('#sheet').classList.contains('open') || S.tab) render(); }); }
@@ -439,11 +447,12 @@ function routineForm(r) {
   };
   if (r.id) onDel(() => F.deleteDoc(ref('routines', r.id)), 'Routine deleted');
 }
-function mealForm(type) {
-  const date = S.mealDay, label = (MEALS.find(m => m[0] === type) || [])[1];
+function mealForm(type, preDish, preDate) {
+  const date = preDate || S.mealDay, label = (MEALS.find(m => m[0] === type) || [])[1];
   openSheet('<h2 style="margin-top:0">' + h(label) + ' · ' + h(fmt(date)) + '</h2><form id="f"><label for="a">Dish</label><input id="a" list="dl" required maxlength="80" placeholder="Idli & sambar"><datalist id="dl">' + dishList().map(d => '<option value="' + h(d) + '">').join('') + '</datalist><label for="b">Servings</label><input id="b" type="number" min="1" max="50" value="' + Math.max(members().length, 1) + '"><label for="c">Ingredients (comma separated)</label><input id="c" placeholder="rice, urad dal, tomato"><p class="mute" id="hint">Saved with the dish, so next time they fill in automatically.</p>' + btns('Save meal') + '</form>');
   const rec = d => S.d.recipes.find(r => r.id === key(d));
   $('#a').onchange = () => { const r = rec($('#a').value); if (r) $('#c').value = (r.ingredients || []).join(', '); };
+  if (preDish) { $('#a').value = preDish; $('#a').onchange(); }
   $('#f').onsubmit = e => { e.preventDefault();
     const dish = $('#a').value.trim();
     const ws = ymd(weekStart(S.weekOff)), we = addDays(ws, 6);
@@ -456,8 +465,9 @@ function mealForm(type) {
     }, 'Meal saved');
   };
 }
-function itemForm() {
+function itemForm(pre) {
   openSheet('<h2 style="margin-top:0">Add to shopping list</h2><form id="f"><label for="a">Item</label><input id="a" required maxlength="60" placeholder="Tomatoes"><div class="row"><div style="flex:1"><label for="b">Qty</label><input id="b" inputmode="decimal" placeholder="1"></div><div style="flex:1"><label for="c">Unit</label><select id="c">' + ['kg','g','L','ml','pcs','pack','dozen'].map(u => opt(u, u)).join('') + '</select></div></div><label for="d">Estimated price (₹)</label><input id="d" type="number" min="0" step="1" inputmode="numeric" placeholder="40"><label for="e">Category</label><select id="e">' + ['Vegetables','Fruits','Groceries','Dairy','Household','Medicines','Other'].map(c => opt(c, c)).join('') + '</select>' + btns('Add item') + '</form>');
+  if (pre) { $('#a').value = pre.name || ''; $('#b').value = pre.qty || ''; if (pre.unit) $('#c').value = pre.unit; }
   $('#f').onsubmit = e => { e.preventDefault(); const q = $('#b').value.trim();
     submit(e.target, () => F.addDoc(col('items'), { name: $('#a').value.trim(), qty: q, unit: q ? $('#c').value : '', price: +$('#d').value || 0, category: $('#e').value, bought: false, boughtBy: '', boughtAt: '', by: S.email, createdAt: stamp() }), 'Item added');
   };
@@ -512,6 +522,212 @@ function memberForm(m) {
     submit(e.target, () => isNew ? F.setDoc(ref('members', email), Object.assign(data, { createdAt: stamp(), addedBy: S.email })) : F.updateDoc(ref('members', email), data), isNew ? 'Added. Send them the app link.' : 'Saved');
   };
 }
+
+// ======================= VOICE ASSISTANT =======================
+// Speak a sentence -> the app works out what it is -> you confirm -> it is saved.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const WEEKDAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const MON_RE = '(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)';
+const UNIT_RE = '(kgs?|kilos?|kilograms?|grams?|gms?|g|litres?|liters?|ltrs?|l|ml|packets?|packs?|pcs|pieces?|dozens?|bottles?|bunch(?:es)?)';
+const UNIT_MAP = u => /^k/.test(u) ? 'kg' : /^(g|gm|gms|gram|grams)$/.test(u) ? 'g' : /^ml$/.test(u) ? 'ml' : /^(l|lit|ltr)/.test(u) ? 'L' : /^pa/.test(u) ? 'pack' : /^do/.test(u) ? 'dozen' : 'pcs';
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, half: 0.5 };
+const CAT_WORDS = {
+  expense: [[/grocer|provision|ration|kirana/, 'Groceries'], [/vegetable|veggies|fruit|sabzi/, 'Vegetables & fruits'], [/\bmilk|curd|paneer/, 'Milk'], [/\brent\b/, 'Rent'],
+    [/electric|current bill|\beb\b|power bill/, 'Electricity'], [/water/, 'Water'], [/\bgas\b|cylinder|lpg/, 'Gas'], [/internet|wifi|wi-fi|broadband|recharge|mobile bill|phone bill/, 'Internet & phone'],
+    [/petrol|diesel|fuel/, 'Fuel'], [/\bauto\b|\bbus\b|train|metro|\bcab\b|taxi|uber|ola|rapido|transport/, 'Transport'], [/school|tuition|fees|books|college/, 'School & tuition'],
+    [/medic|doctor|hospital|clinic|pharmacy|tablet/, 'Medical'], [/hotel|restaurant|eating out|swiggy|zomato|food order|biryani|parcel/, 'Eating out'],
+    [/cloth|dress|shirt|saree|shoe|amazon|flipkart|shopping/, 'Shopping'], [/function|gift|marriage|wedding|moi/, 'Function & gifts'], [/trip|travel|tour/, 'Trip']],
+  income: [[/salary|pay ?slip/, 'Salary'], [/business|shop|sales|store/, 'Business'], [/\brent\b/, 'Rent received'], [/interest|deposit|fd\b/, 'Interest'], [/gift/, 'Gift']]
+};
+const FILLER = /\b(please|add|added|put|create|new|a|an|the|to|in|into|on|for|my|our|list|at|of|is|it|with|today|tomorrow|yesterday|day after|from|i|we|have|has|need|needs|want|wants|set|make|plan|this|next|every|each|o'clock|clock)\b/g;
+
+function cleanSpeech(t) {
+  return ' ' + String(t || '').toLowerCase().replace(/(\d),(\d)/g, '$1$2').replace(/₹/g, ' rupees ').replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1')
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half)\b(?=\s*(kg|kilo|litre|liter|packet|pack|dozen|piece|bottle))/g, w => NUM_WORDS[w])
+    .replace(/[.!?]+$/,'').replace(/\s+/g, ' ').trim() + ' ';
+}
+function vTime(t) {
+  let m = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)/);
+  if (m) { let H = +m[1] % 12; if (/p/.test(m[3])) H += 12; return { v: pad(H) + ':' + (m[2] || '00'), raw: m[0] }; }
+  m = t.match(/\bat (\d{1,2})[:.](\d{2})\b/); if (m) return { v: pad(+m[1]) + ':' + m[2], raw: m[0] };
+  m = t.match(/\bat (\d{1,2})\b(?!\s*(rupees|kg|litre))/);
+  if (m) { let H = +m[1]; if (H <= 7 && /evening|night|pm/.test(t)) H += 12; return { v: pad(H) + ':00', raw: m[0] }; }
+  return null;
+}
+function vDate(t) {
+  const T = today();
+  if (/\bday after tomorrow\b/.test(t)) return { v: addDays(T, 2), raw: 'day after tomorrow' };
+  if (/\btomorrow\b/.test(t)) return { v: addDays(T, 1), raw: 'tomorrow' };
+  if (/\byesterday\b/.test(t)) return { v: addDays(T, -1), raw: 'yesterday' };
+  if (/\btoday\b/.test(t)) return { v: T, raw: 'today' };
+  let m = t.match(new RegExp('\\b(\\d{1,2})\\s+(?:of\\s+)?' + MON_RE + '\\b')), d, mo;
+  if (m) { d = +m[1]; mo = MONTHS.indexOf(m[2].slice(0, 3)); }
+  else { m = t.match(new RegExp('\\b' + MON_RE + '\\s+(\\d{1,2})\\b')); if (m) { mo = MONTHS.indexOf(m[1].slice(0, 3)); d = +m[2]; } }
+  if (m && mo >= 0 && d >= 1 && d <= 31) {
+    const y = pd(T).getFullYear(); let v = ymd(new Date(y, mo, d));
+    if (v < addDays(T, -60) && !/\b(spent|paid|received|got)\b/.test(t)) v = ymd(new Date(y + 1, mo, d));
+    return { v, raw: m[0] };
+  }
+  for (let i = 0; i < 7; i++) {
+    const r = new RegExp('\\b(?:(next|this|on|coming)\\s+)?' + WEEKDAYS[i] + '\\b'); const w = t.match(r);
+    if (w) { let diff = (i - pd(T).getDay() + 7) % 7; if (diff === 0 && w[1] === 'next') diff = 7; return { v: addDays(T, diff), raw: w[0] }; }
+  }
+  return null;
+}
+function vMember(t) {
+  if (/\b(everyone|everybody|all of us|whole family|family)\b/.test(t)) return { v: 'ALL', raw: '' };
+  for (const m of members()) { const first = String(m.name || '').toLowerCase().split(' ')[0]; if (first && new RegExp('\\b' + first.replace(/[^a-z0-9]/g, '') + "('s)?\\b").test(t)) return { v: m.id, raw: first }; }
+  if (/\b(me|my|myself)\b/.test(t)) return { v: S.email, raw: '' };
+  return null;
+}
+function vAmount(t) {
+  const m = t.replace(/\b\d{1,2}[:.]\d{2}\b/g, ' ').replace(/\b\d{1,2}\s*(a\.?\s?m|p\.?\s?m)\b/g, ' ').match(/\b(\d+(?:\.\d+)?)\s*(k\b|thousand|lakh)?/);
+  if (!m) return null;
+  let v = +m[1]; if (m[2] === 'k' || m[2] === 'thousand') v *= 1000; if (m[2] === 'lakh') v *= 100000;
+  return { v, raw: m[0] };
+}
+const tidy = (t, cut) => { let x = ' ' + t + ' '; (cut || []).filter(Boolean).forEach(c => { x = x.split(c).join(' '); }); return x.replace(FILLER, ' ').replace(/[^a-z0-9&' ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+function parseVoice(raw) {
+  const t = cleanSpeech(raw);
+  const date = vDate(t), time = vTime(t), who = vMember(t);
+  // 1) tick a routine as done
+  if (/\b(done|completed|finished|over)\b/.test(t) && !/\b(spent|paid|buy|add)\b/.test(t)) {
+    const words = tidy(t, [' done', ' completed', ' finished', ' over', ' mark', ' as ']).split(' ').filter(w => w.length > 2 && w !== 'and');
+    const mine = todaysTasks().filter(x => !x.done && (isAdult() || x.who === S.email));
+    let best = null, score = 0;
+    mine.forEach(x => { const tl = String(x.title).toLowerCase(); const sc = words.filter(w => tl.includes(w)).length + (x.who === (who ? who.v : S.email) ? 0.5 : 0); if (sc > score) { score = sc; best = x; } });
+    if (best && score >= 1) return { kind: 'tick', task: best, summary: 'Mark “' + best.title + '” done for ' + ((mByEmail(best.who) || {}).name || '') };
+  }
+  // 2) meals
+  const meal = t.match(/\b(breakfast|tiffin|lunch|snacks?|evening snacks?|dinner|supper)\b/);
+  if (meal && !/\b(spent|paid|rupees)\b/.test(t)) {
+    const type = /break|tiffin/.test(meal[1]) ? 'breakfast' : /lunch/.test(meal[1]) ? 'lunch' : /snack/.test(meal[1]) ? 'snacks' : 'dinner';
+    const dish = cap(tidy(t, [meal[0], date && date.raw, ' evening ', ' morning ', ' night ', ' menu ', ' meal ', ' cook ', ' prepare ', ' have ', ' eat ']));
+    if (dish) return { kind: 'meal', data: { type, dish, date: date ? date.v : today() } };
+  }
+  // 3) money
+  const amt = vAmount(t);
+  const isIncome = /\b(income|received|receive|got|salary|earned|credited|credit)\b/.test(t);
+  const isExpense = /\b(spent|spend|paid|pay|expense|expenses|bill|cost|debited|gave)\b/.test(t) || (/\brupees\b/.test(t) && !isIncome);
+  if (amt && (isIncome || isExpense)) {
+    const type = isIncome && !/\b(spent|paid|bill)\b/.test(t) ? 'income' : 'expense';
+    const hit = CAT_WORDS[type].find(([re]) => re.test(t));
+    const note = cap(tidy(t, [amt.raw, date && date.raw, ' rupees ', ' rupee ', ' rs ', ' spent ', ' spend ', ' paid ', ' pay ', ' expense ', ' expenses ', ' income ', ' received ', ' got ', ' credited ', ' debited ', ' bill ', ' cost ', ' earned ']));
+    return { kind: 'tx', data: { type, amount: amt.v, category: hit ? hit[1] : 'Other', date: date ? date.v : today(), note: hit ? '' : note } };
+  }
+  // 4) routines
+  if (/\b(routine|daily|every ?day|every morning|every evening|every night|weekdays|weekends|every (monday|tuesday|wednesday|thursday|friday|saturday|sunday|month)|remind|reminder|habit)\b/.test(t) || (time && /\b(every|daily)\b/.test(t))) {
+    let repeat = 'daily', days = [];
+    if (/\bweekdays?\b/.test(t)) { repeat = 'days'; days = ['Mon','Tue','Wed','Thu','Fri']; }
+    else if (/\bweekends?\b/.test(t)) { repeat = 'days'; days = ['Sat','Sun']; }
+    else if (/\b(every month|monthly)\b/.test(t)) repeat = 'monthly';
+    else { WEEKDAYS.forEach((w, i) => { if (new RegExp('\\b' + w + 's?\\b').test(t)) days.push(DOW[i]); }); if (days.length) repeat = 'days'; }
+    if (repeat === 'daily' && !/\b(daily|every|routine|habit)\b/.test(t) && date) repeat = 'once';
+    const tm = time ? time.v : /\bmorning\b/.test(t) ? '07:00' : /\bafternoon\b/.test(t) ? '14:00' : /\bevening\b/.test(t) ? '18:00' : /\bnight\b/.test(t) ? '21:00' : '07:00';
+    const title = cap(tidy(t, [time && time.raw, who && who.raw ? ' ' + who.raw + ' ' : '', who && who.raw ? who.raw + "'s" : '', ' routine ', ' daily ', ' every day ', ' everyday ', ' weekdays ', ' weekends ', ' remind me to ', ' remind ', ' reminder ', ' habit ', ' monthly ', ' every month ', ' everyone ', ' everybody ', ' family ', ' me ', ' myself ', date && repeat === 'once' ? date.raw : ''].concat(WEEKDAYS.map(w => ' ' + w + 's ')).concat(WEEKDAYS.map(w => ' ' + w + ' '))));
+    if (title) return { kind: 'routine', data: { title, time: tm, repeat, days: repeat === 'days' ? days : ['Mon','Tue','Wed','Thu','Fri'], who: who ? who.v : 'ALL', start: repeat === 'once' && date ? date.v : today(), active: true } };
+  }
+  // 5) calendar events
+  const ev = t.match(/\b(birthday|bday|anniversary|function|wedding|marriage|reception|engagement|appointment|doctor|dentist|festival|pooja|puja|meeting|exam|ptm|school event|event)\b/);
+  if (ev && date) {
+    const type = /birth|bday/.test(ev[1]) ? 'birthday' : /anniv/.test(ev[1]) ? 'anniversary' : /wedding|marriage|reception|engagement|function/.test(ev[1]) ? 'function' : /appoint|doctor|dentist/.test(ev[1]) ? 'appointment' : /festival|pooja|puja/.test(ev[1]) ? 'festival' : /exam|ptm|school/.test(ev[1]) ? 'school' : 'other';
+    const title = cap(tidy(t, [date.raw, time && time.raw, ' add ', ' event ', ' calendar ', ' remind ', ' reminder ']).replace(/\bbday\b/, 'birthday'));
+    return { kind: 'event', data: { title: title || cap(ev[1]), type, date: date.v, time: time ? time.v : '', yearly: type === 'birthday' || type === 'anniversary', year: '', note: '' } };
+  }
+  // 6) shopping (default for "buy / add ... to shopping" or anything with a quantity)
+  const shopWords = /\b(buy|shopping|shop|grocery list|purchase|bring|get|need|out of|finished)\b/.test(t);
+  const hasQty = new RegExp('\\b\\d+(?:\\.\\d+)?\\s*' + UNIT_RE + '\\b').test(t);
+  if (shopWords || hasQty || /^ ?add /.test(t)) {
+    const body = t.replace(/\b(please|add|buy|purchase|bring|get|we need|i need|need|to the shopping list|to shopping list|to the list|to shopping|in shopping|shopping list|shopping|grocery list|from the shop|from shop|we are out of|out of|is finished|are finished)\b/g, ' ');
+    const items = body.split(/\s*(?:,|\band\b|\balso\b|\bplus\b)\s*/).map(s => s.trim()).filter(Boolean).map(part => {
+      let qty = '', unit = '';
+      const q = part.match(new RegExp('\\b(\\d+(?:\\.\\d+)?)\\s*' + UNIT_RE + '\\b')) || part.match(/\b(\d+(?:\.\d+)?)\b/);
+      if (q) { qty = q[1]; unit = q[2] ? UNIT_MAP(q[2]) : 'pcs'; part = part.replace(q[0], ' '); }
+      const name = cap(part.replace(/\b(of|some|a|an|the|more)\b/g, ' ').replace(/[^a-z0-9& ]/g, ' ').replace(/\s+/g, ' ').trim());
+      return name ? { name, qty, unit: qty ? unit : '' } : null;
+    }).filter(Boolean);
+    if (items.length) return { kind: 'items', items };
+  }
+  return { kind: 'unknown' };
+}
+function describe(p) {
+  const row = (k, v) => '<span>' + h(k) + '</span><b>' + h(v) + '</b>';
+  const nm = e => e === 'ALL' ? 'Everyone' : ((mByEmail(e) || {}).name || e);
+  if (p.kind === 'tx') return { title: p.data.type === 'income' ? '↓ Add income' : '↑ Add expense', html: row('Amount', inr(p.data.amount)) + row('Category', p.data.category) + row('Date', fmt(p.data.date)) + (p.data.note ? row('Note', p.data.note) : '') };
+  if (p.kind === 'items') return { title: '🛒 Add to shopping (' + p.items.length + ')', html: p.items.map(i => row('Item', i.name + (i.qty ? ' · ' + i.qty + ' ' + i.unit : ''))).join('') };
+  if (p.kind === 'routine') { const r = p.data; return { title: '✅ New routine', html: row('What', r.title) + row('Time', fmtTime(r.time)) + row('Repeats', r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Every month' : r.repeat === 'once' ? 'Once on ' + fmt(r.start) : r.days.join(', ')) + row('For', nm(r.who)) }; }
+  if (p.kind === 'meal') return { title: '🍽 Plan meal', html: row('Meal', cap(p.data.type)) + row('Dish', p.data.dish) + row('Date', fmt(p.data.date)) };
+  if (p.kind === 'event') { const e = p.data; return { title: '📅 New event', html: row('Title', e.title) + row('Date', fmt(e.date)) + (e.time ? row('Time', fmtTime(e.time)) : '') + row('Repeats', e.yearly ? 'Every year' : 'Once') }; }
+  if (p.kind === 'tick') return { title: '⭐ Mark routine done', html: row('Routine', p.task.title) + row('For', nm(p.task.who)) };
+  return null;
+}
+function allowed(p) {
+  if (p.kind === 'tx' || p.kind === 'routine' || p.kind === 'meal' || p.kind === 'event') return isAdult();
+  return true;
+}
+async function saveParsed(p) {
+  const now = stamp();
+  if (p.kind === 'tx') return F.addDoc(col('tx'), Object.assign({}, p.data, { by: S.email, byName: S.me.name, createdAt: now, updatedAt: now, via: 'voice' }));
+  if (p.kind === 'items') { const b = F.writeBatch(db); p.items.forEach(i => b.set(F.doc(col('items')), { name: i.name, qty: i.qty, unit: i.unit, price: 0, category: 'Other', bought: false, boughtBy: '', boughtAt: '', by: S.email, createdAt: now, via: 'voice' })); return b.commit(); }
+  if (p.kind === 'routine') return F.addDoc(col('routines'), Object.assign({}, p.data, { createdBy: S.email, createdAt: now, updatedAt: now, via: 'voice' }));
+  if (p.kind === 'meal') {
+    const d = p.data;
+    return F.setDoc(ref('meals', d.date + '_' + d.type), { date: d.date, type: d.type, dish: d.dish, servings: Math.max(members().length, 1), by: S.email, createdAt: now, via: 'voice' });
+  }
+  if (p.kind === 'event') return F.addDoc(col('events'), Object.assign({}, p.data, { by: S.email, createdAt: now, updatedAt: now, via: 'voice' }));
+  if (p.kind === 'tick') return F.updateDoc(ref('tasks', p.task.id), { done: true, doneAt: now });
+}
+function editParsed(p) {
+  if (p.kind === 'tx') { S.tab = 'money'; render(); return txForm(Object.assign({}, p.data)); }
+  if (p.kind === 'items') { S.tab = 'shop'; render(); return itemForm(p.items[0]); }
+  if (p.kind === 'routine') { S.tab = 'routines'; render(); return routineForm(Object.assign({}, p.data)); }
+  if (p.kind === 'meal') { S.tab = 'meals'; S.weekOff = 0; S.mealDay = p.data.date; render(); return mealForm(p.data.type, p.data.dish, p.data.date); }
+  if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
+  if (p.kind === 'tick') { closeSheet(); }
+}
+const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
+function voiceSheet(state, text, info) {
+  const canMic = !!SR;
+  openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
+    (canMic ? '<button class="listen' + (state === 'listening' ? '' : ' off') + '" id="vmic" aria-label="' + (state === 'listening' ? 'Listening' : 'Tap to speak') + '"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><p class="center mute" id="vstate" style="margin:0 0 10px">' + (state === 'listening' ? 'Listening… speak now' : 'Tap the mic and speak') + '</p>' : '<p class="mute">Voice is not available in this browser. Type what you want to add.</p>') +
+    '<form id="vf"><label for="vt">' + (canMic ? 'What I heard (you can fix it)' : 'Type it') + '</label><input id="vt" value="' + h(text || '') + '" placeholder="e.g. Spent 500 on groceries today" autocomplete="off"><button class="btn ghost full" style="margin-top:10px" type="submit">Understand this</button></form>' +
+    (info ? '<div class="err" style="margin-top:12px">' + h(info) + '</div>' : '') +
+    '<p class="mute" style="margin:14px 0 6px">Try saying:</p><div class="chips">' + EXAMPLES.map(e => '<button type="button" class="chip" data-ex="' + h(e) + '">' + h(e) + '</button>').join('') + '</div>' +
+    '<button class="btn ghost full" style="margin-top:16px" data-act="close" type="button">Close</button>');
+  $('#vf').onsubmit = e => { e.preventDefault(); handleSpeech($('#vt').value); };
+  $('#pane').querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#vt').value = b.dataset.ex; handleSpeech(b.dataset.ex); });
+  if (canMic) $('#vmic').onclick = () => listen();
+}
+function handleSpeech(text) {
+  text = String(text || '').trim();
+  if (!text) { voiceSheet('idle', '', 'I didn\'t catch anything. Tap the mic and try again.'); return; }
+  const p = parseVoice(text);
+  const d = describe(p);
+  if (!d) { voiceSheet('idle', text, 'Sorry, I couldn\'t understand that. Try one of the examples below.'); return; }
+  if (!allowed(p)) { voiceSheet('idle', text, 'Only adults can add this. You can add shopping items or tick your own routines.'); return; }
+  openSheet('<h2 style="margin-top:0">' + h(d.title) + '</h2><p class="mute" style="margin-top:-4px">You said: “' + h(text) + '”</p><div class="card kv">' + d.html + '</div>' +
+    '<div class="row" style="margin-top:16px"><button class="btn" id="vsave" style="flex:1">Save</button><button class="btn ghost" id="vedit">' + (p.kind === 'tick' ? 'Cancel' : 'Edit') + '</button></div>' +
+    '<button class="btn ghost full" style="margin-top:10px" id="vagain">🎤 Say again</button>');
+  $('#vsave').onclick = async () => { const b = $('#vsave'); b.disabled = true; b.textContent = 'Saving…'; if (await run(saveParsed(p), 'Saved by voice ✓')) closeSheet(); else { b.disabled = false; b.textContent = 'Save'; } };
+  $('#vedit').onclick = () => editParsed(p);
+  $('#vagain').onclick = () => SR ? listen() : voiceSheet('idle', text);
+}
+let rec = null;
+function listen() {
+  if (!SR) { voiceSheet('idle', ''); return; }
+  try { if (rec) rec.abort(); } catch (e) {}
+  rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let finalText = '', heard = '';
+  voiceSheet('listening', '');
+  rec.onresult = e => { heard = ''; for (let i = 0; i < e.results.length; i++) { heard += e.results[i][0].transcript; if (e.results[i].isFinal) finalText = heard; } const v = $('#vt'); if (v) v.value = heard; };
+  rec.onerror = e => { const m = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Microphone is blocked. Allow the mic for this site in Chrome (🔒 next to the address → Permissions → Microphone), or type below.' : e.error === 'no-speech' ? 'I didn\'t hear anything. Tap the mic and try again.' : e.error === 'network' ? 'Voice needs internet. Check your connection or type below.' : ''; if (m) voiceSheet('idle', heard, m); };
+  rec.onend = () => { const t = (finalText || heard).trim(); if (t) handleSpeech(t); else if ($('#vstate')) { $('#vstate').textContent = 'Tap the mic and speak'; const b = $('#vmic'); if (b) b.classList.add('off'); } };
+  try { rec.start(); } catch (e) { voiceSheet('idle', '', 'Could not start the microphone. Type below instead.'); }
+}
+$('#mic').onclick = () => { if (S.me) listen(); };
 
 // ======================= TAPS =======================
 const ACT = {
