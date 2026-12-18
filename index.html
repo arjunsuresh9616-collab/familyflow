@@ -155,7 +155,7 @@ async function run(p, okMsg) { try { await p; if (okMsg) toast(okMsg); return tr
 
 // ======================= STATE =======================
 const S = { user: null, email: '', me: null, tab: 'home', d: { members: [], routines: [], tasks: [], meals: [], recipes: [], items: [], tx: [], budgets: [], events: [], trips: [] },
-  unsub: [], mealDay: '', weekOff: 0, shopF: 'pending', taskF: 'mine', moneyR: 'month', moneyDay: '', moreView: 'menu', ready: {} };
+  unsub: [], mealDay: '', weekOff: 0, shopF: 'pending', taskF: 'mine', person: '', moneyR: 'month', moneyDay: '', moreView: 'menu', ready: {} };
 const isAdmin = () => S.me && S.me.role === 'admin';
 const isAdult = () => S.me && (S.me.role === 'admin' || S.me.role === 'adult');
 const members = () => S.d.members.filter(m => m.active);
@@ -338,14 +338,17 @@ function home() {
 }
 
 function routines() {
-  let tasks = todaysTasks(); if (S.taskF === 'mine') tasks = tasks.filter(x => x.who === S.email);
-  const rs = S.d.routines.filter(r => S.taskF === 'all' || r.who === S.email || r.who === 'ALL').sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const P = S.person && mByEmail(S.person) ? S.person : S.email;
+  const tasks = todaysTasks().filter(x => x.who === P);
+  const rs = S.d.routines.filter(r => r.who === P || r.who === 'ALL').sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const people = [mByEmail(S.email)].concat(members().filter(m => m.id !== S.email)).filter(Boolean);
+  const pName = (mByEmail(P) || {}).name || '';
   const rep = r => r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Monthly' : r.repeat === 'once' ? 'Once' : (r.days || []).join(', ');
   return '<div class="row between" style="margin-top:8px"><h1>Routines</h1>' + (isAdult() ? '<button class="btn" data-act="newRoutine">+ New</button>' : '') + '</div>' +
-    '<div class="chips" style="margin:14px 0 0"><button class="chip' + (S.taskF === 'mine' ? ' on' : '') + '" data-act="set" data-k="taskF" data-v="mine">Mine</button><button class="chip' + (S.taskF === 'all' ? ' on' : '') + '" data-act="set" data-k="taskF" data-v="all">Everyone</button></div>' +
-    '<h2>Today' + (S.taskF === 'mine' ? ' – mine' : ' – whole family') + '</h2>' +
+    '<div class="chips" style="margin:14px 0 0">' + people.map(m => '<button class="chip' + (m.id === P ? ' on' : '') + '" data-act="set" data-k="person" data-v="' + h(m.id) + '">' + h(m.id === S.email ? m.name + ' (me)' : m.name) + '</button>').join('') + '</div>' +
+    '<h2>Today – ' + h(pName) + '</h2>' +
     '<div class="list">' + (tasks.length ? tasks.map(taskItem).join('') : '<div class="empty">Nothing due today.</div>') + '</div>' +
-    '<h2>' + (S.taskF === 'mine' ? 'My routines' : 'All family routines') + '</h2><div class="list">' + (rs.length ? rs.map(r => '<div class="item"><button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + ' · ' + h(r.who === 'ALL' ? 'Everyone' : ((mByEmail(r.who) || {}).name || '')) + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>').join('') : '<div class="empty">No routines yet. Try “Morning routine, 6:30 AM, every day, Everyone”.</div>') + '</div>' +
+    '<h2>' + h(pName) + '\'s routines</h2><div class="list">' + (rs.length ? rs.map(r => '<div class="item"><button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + ' · ' + h(r.who === 'ALL' ? 'Everyone' : ((mByEmail(r.who) || {}).name || '')) + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>').join('') : '<div class="empty">No routines yet. Try “Morning routine, 6:30 AM, every day, Everyone”.</div>') + '</div>' +
     '<p class="mute" style="margin-top:14px">Today\'s tasks are made automatically from routines. Each tick earns a ⭐ star. Tap a routine to edit it.</p>';
 }
 
@@ -449,8 +452,8 @@ async function submit(form, fn, msg) {
 function onDel(fn, msg) { const d = $('#del'); if (d) d.onclick = async () => { if (d.dataset.sure) { if (await run(fn(), msg)) closeSheet(); } else { d.dataset.sure = 1; d.textContent = 'Tap again to delete'; } }; }
 
 function routineForm(r) {
-  r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: S.email, start: today(), active: true };
-  openSheet('<h2 style="margin-top:0">' + (r.id ? 'Edit routine' : 'New routine') + '</h2><form id="f"><label for="a">What</label><input id="a" required maxlength="80" value="' + h(r.title) + '" placeholder="Morning routine"><label for="b">Time</label><input id="b" type="time" required value="' + h(r.time) + '"><label for="c">Repeats</label><select id="c">' + opt('daily', 'Every day', r.repeat) + opt('days', 'Selected days', r.repeat) + opt('monthly', 'Every month (same date)', r.repeat) + opt('once', 'Only once', r.repeat) + '</select><div id="dd"' + (r.repeat === 'days' ? '' : ' hidden') + '><label>Days</label><div class="chips">' + DOW.map(d => '<button type="button" class="chip' + ((r.days || []).includes(d) ? ' on' : '') + '" data-day="' + d + '">' + d + '</button>').join('') + '</div></div><label for="w">For</label><select id="w">' + opt('ALL', 'Everyone', r.who) + members().map(m => opt(m.id, m.name, r.who)).join('') + '</select><label for="s">Start date</label><input id="s" type="date" required value="' + h(r.start) + '">' + btns('Save routine', r.id ? 'Delete routine' : '') + '</form>');
+  r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: (S.person && mByEmail(S.person)) ? S.person : S.email, start: today(), active: true };
+  openSheet('<h2 style="margin-top:0">' + (r.id ? 'Edit routine' : 'New routine') + '</h2><form id="f"><label for="a">What</label><input id="a" required maxlength="80" value="' + h(r.title) + '" placeholder="Morning routine"><label for="b">Time</label><input id="b" type="time" required value="' + h(r.time) + '"><label for="c">Repeats</label><select id="c">' + opt('daily', 'Every day', r.repeat) + opt('days', 'Selected days', r.repeat) + opt('monthly', 'Every month (same date)', r.repeat) + opt('once', 'Only once', r.repeat) + '</select><div id="dd"' + (r.repeat === 'days' ? '' : ' hidden') + '><label>Days</label><div class="chips">' + DOW.map(d => '<button type="button" class="chip' + ((r.days || []).includes(d) ? ' on' : '') + '" data-day="' + d + '">' + d + '</button>').join('') + '</div></div><label for="w">For</label><select id="w">' + members().map(m => opt(m.id, m.name, r.who === 'ALL' ? S.email : r.who)).join('') + '</select><label for="s">Start date</label><input id="s" type="date" required value="' + h(r.start) + '">' + btns('Save routine', r.id ? 'Delete routine' : '') + '</form>');
   $('#c').onchange = e => $('#dd').hidden = e.target.value !== 'days';
   $('#dd').onclick = e => { const b = e.target.closest('[data-day]'); if (b) b.classList.toggle('on'); };
   $('#f').onsubmit = e => { e.preventDefault();
@@ -594,7 +597,6 @@ function vDate(t) {
   return null;
 }
 function vMember(t) {
-  if (/\b(everyone|everybody|all of us|whole family|family)\b/.test(t)) return { v: 'ALL', raw: '' };
   for (const m of members()) { const first = String(m.name || '').toLowerCase().split(' ')[0]; if (first && new RegExp('\\b' + first.replace(/[^a-z0-9]/g, '') + "('s)?\\b").test(t)) return { v: m.id, raw: first }; }
   if (/\b(me|my|myself)\b/.test(t)) return { v: S.email, raw: '' };
   return null;
@@ -706,7 +708,7 @@ function editParsed(p) {
   if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
   if (p.kind === 'tick') { closeSheet(); }
 }
-const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Prayer at 9 pm daily for everyone', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
+const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
 function voiceSheet(state, text, info) {
   const canMic = !!SR;
   openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
