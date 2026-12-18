@@ -344,14 +344,17 @@ function routines() {
   const people = [mByEmail(S.email)].concat(members().filter(m => m.id !== S.email)).filter(Boolean);
   const pName = (mByEmail(P) || {}).name || '';
   const rep = r => r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Monthly' : r.repeat === 'once' ? 'Once' : (r.days || []).join(', ');
+  const row = r => {
+    const t = tasks.find(x => x.routineId === r.id);
+    const can = t && (isAdult() || t.who === S.email);
+    const tick = t ? '<button class="tick' + (t.done ? ' on' : '') + '" data-act="tick" data-id="' + h(t.id) + '" aria-label="Mark done"' + (can ? '' : ' disabled') + '></button>' : '<span class="tick" style="opacity:.35" title="Not today"></span>';
+    return '<div class="item' + (t && t.done ? ' done' : '') + '">' + tick + '<button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + (t ? '' : ' · Not today') + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>';
+  };
   return '<div class="row between" style="margin-top:8px"><h1>Routines</h1>' + (isAdult() ? '<button class="btn" data-act="newRoutine">+ New</button>' : '') + '</div>' +
-    '<div class="chips" style="margin:14px 0 0">' + people.map(m => '<button class="chip' + (m.id === P ? ' on' : '') + '" data-act="set" data-k="person" data-v="' + h(m.id) + '">' + h(m.id === S.email ? m.name + ' (me)' : m.name) + '</button>').join('') + '</div>' +
-    '<h2>Today – ' + h(pName) + '</h2>' +
-    '<div class="list">' + (tasks.length ? tasks.map(taskItem).join('') : '<div class="empty">Nothing due today.</div>') + '</div>' +
-    '<h2>' + h(pName) + '\'s routines</h2><div class="list">' + (rs.length ? rs.map(r => '<div class="item"><button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + ' · ' + h(r.who === 'ALL' ? 'Everyone' : ((mByEmail(r.who) || {}).name || '')) + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>').join('') : '<div class="empty">No routines yet. Try “Morning routine, 6:30 AM, every day, Everyone”.</div>') + '</div>' +
-    '<p class="mute" style="margin-top:14px">Today\'s tasks are made automatically from routines. Each tick earns a ⭐ star. Tap a routine to edit it.</p>';
+    '<div class="chips" style="margin:14px 0 6px">' + people.map(m => '<button class="chip' + (m.id === P ? ' on' : '') + '" data-act="set" data-k="person" data-v="' + h(m.id) + '">' + h(m.id === S.email ? m.name + ' (me)' : m.name) + '</button>').join('') + '</div>' +
+    '<h2>' + h(pName) + '\'s routines</h2><div class="list">' + (rs.length ? rs.map(row).join('') : '<div class="empty">No routines for ' + h(pName) + ' yet. Tap + New to add one.</div>') + '</div>' +
+    '<p class="mute" style="margin-top:14px">Tick the circle when done today – each tick earns a ⭐ star. Tap a routine name to edit it.</p>';
 }
-
 function meals() {
   const ws = weekStart(S.weekOff);
   const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(ws.getDate() + i); return ymd(d); });
