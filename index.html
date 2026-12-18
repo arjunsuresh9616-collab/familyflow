@@ -242,6 +242,17 @@ function dueOn(r, ds) {
   if (r.repeat === 'once') return r.start === ds;
   return false;
 }
+// After a routine is edited, paused or deleted: fix today's tasks that were already made from it.
+async function syncTasks(r) {
+  const t = today(), b = F.writeBatch(db); let n = 0;
+  S.d.tasks.filter(x => x.routineId === r.id && x.date >= t).forEach(x => {
+    const stillDue = dueOn(r, x.date) && (r.who === 'ALL' || r.who === x.who);
+    if (!x.done && !stillDue) { b.delete(ref('tasks', x.id)); n++; }
+    else if (x.title !== r.title || x.time !== (r.time || '')) { b.update(ref('tasks', x.id), { title: r.title, time: r.time || '' }); n++; }
+  });
+  if (n) await b.commit();
+  ensureTasks();
+}
 const making = new Set();
 function ensureTasks() {
   const t = today(), have = new Set(S.d.tasks.map(x => x.id));
@@ -283,9 +294,11 @@ function heroArt(title, sub, extra) {
   return '<section class="hero"><h1>' + h(title) + '</h1><p>' + h(sub) + '</p>' + (extra || '') +
     '<svg width="120" height="100" viewBox="0 0 120 100" aria-hidden="true"><circle cx="40" cy="38" r="14" fill="#ffd9b8"/><path d="M18 100c0-26 10-40 22-40s22 14 22 40z" fill="#ffcf4a"/><circle cx="84" cy="44" r="12" fill="#f3c19d"/><path d="M64 100c0-22 9-34 20-34s20 12 20 34z" fill="#fff"/><circle cx="62" cy="64" r="9" fill="#ffd9b8"/><path d="M50 100c0-16 5-26 12-26s12 10 12 26z" fill="#9be3bf"/></svg></section>';
 }
-const todaysTasks = () => S.d.tasks.filter(x => x.date === today() && mByEmail(x.who)).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+const todaysTasks = () => S.d.tasks.filter(x => x.date === today() && mByEmail(x.who) && (() => { const r = S.d.routines.find(y => y.id === x.routineId); return x.done || (r && dueOn(r, today()) && (r.who === 'ALL' || r.who === x.who)); })()).map(x => { const r = S.d.routines.find(y => y.id === x.routineId); return r ? Object.assign({}, x, { title: r.title, time: r.time || x.time }) : x; }).sort((a, b) => String(a.time).localeCompare(String(b.time)));
 function taskItem(t) {
   const can = isAdult() || t.who === S.email;
+  const r = S.d.routines.find(x => x.id === t.routineId);
+  if (r) t = Object.assign({}, t, { title: r.title, time: r.time || t.time });
   return '<div class="item' + (t.done ? ' done' : '') + '"><button class="tick' + (t.done ? ' on' : '') + '" data-act="tick" data-id="' + h(t.id) + '" aria-label="Mark done"' + (can ? '' : ' disabled') + '></button><div class="t"><div>' + h(t.title) + '</div><div>' + h(fmtTime(t.time)) + ' · ' + h((mByEmail(t.who) || {}).name || '') + '</div></div>' + avatar(t.who, 30) + '</div>';
 }
 function weekStart(off) { const d = pd(today()); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * (off || 0)); return d; }
@@ -443,9 +456,13 @@ function routineForm(r) {
     const days = [...document.querySelectorAll('#dd .chip.on')].map(b => b.dataset.day);
     if ($('#c').value === 'days' && !days.length) { toast('Pick at least one day'); return; }
     const data = { title: $('#a').value.trim(), time: $('#b').value, repeat: $('#c').value, days, who: $('#w').value, start: $('#s').value, active: r.active !== false, updatedAt: stamp() };
-    submit(e.target, () => r.id ? F.updateDoc(ref('routines', r.id), data) : F.addDoc(col('routines'), Object.assign(data, { createdBy: S.email, createdAt: stamp() })), 'Routine saved');
+    submit(e.target, async () => {
+      if (!r.id) return F.addDoc(col('routines'), Object.assign(data, { createdBy: S.email, createdAt: stamp() }));
+      await F.updateDoc(ref('routines', r.id), data);
+      await syncTasks(Object.assign({}, r, data));
+    }, 'Routine saved');
   };
-  if (r.id) onDel(() => F.deleteDoc(ref('routines', r.id)), 'Routine deleted');
+  if (r.id) onDel(async () => { await F.deleteDoc(ref('routines', r.id)); await syncTasks(Object.assign({}, r, { active: false })); }, 'Routine deleted');
 }
 function mealForm(type, preDish, preDate) {
   const date = preDate || S.mealDay, label = (MEALS.find(m => m[0] === type) || [])[1];
@@ -737,7 +754,7 @@ const ACT = {
   goMeals: () => { S.tab = 'meals'; S.weekOff = 0; S.mealDay = today(); render(); },
   newRoutine: () => isAdult() ? routineForm() : toast('Ask an adult to add routines'),
   editRoutine: d => routineForm(S.d.routines.find(r => r.id === d.id)),
-  toggleRoutine: d => { const r = S.d.routines.find(x => x.id === d.id); if (r) run(F.updateDoc(ref('routines', r.id), { active: !r.active }), r.active ? 'Paused' : 'Turned on'); },
+  toggleRoutine: d => { const r = S.d.routines.find(x => x.id === d.id); if (r) run((async () => { await F.updateDoc(ref('routines', r.id), { active: !r.active }); await syncTasks(Object.assign({}, r, { active: !r.active })); })(), r.active ? 'Paused' : 'Turned on'); },
   tick: d => { const t = S.d.tasks.find(x => x.id === d.id); if (t) run(F.updateDoc(ref('tasks', t.id), { done: !t.done, doneAt: t.done ? '' : stamp() }), t.done ? 'Marked not done' : 'Done! ⭐'); },
   newMeal: d => mealForm(d.v),
   delMeal: d => run(F.deleteDoc(ref('meals', d.id)), 'Meal removed'),
