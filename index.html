@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FamilyFlow</title>
+<meta name="theme-color" content="#1e8e5a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#15221b;--mute:#5f6f66;--line:#e3ebe6;--g:#1e8e5a;--g2:#e6f4ec;--y:#fff4d6;--b:#e6efff;--p:#efe9ff;--r:#ffe9e7;--red:#c62828;--o:#fff0e0}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211c;--ink:#e8f0eb;--mute:#9db0a5;--line:#26332c;--g2:#1c3327;--y:#3a3218;--b:#1c2740;--p:#2a2342;--r:#3d2220;--o:#3a2a18}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.app{max-width:600px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 4px) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.1;margin:0;font-weight:800}
+h2{font-size:18px;margin:22px 0 10px;font-weight:700}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.btn{background:var(--g);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;min-height:44px}
+.btn.ghost{background:var(--g2);color:var(--g)}
+.btn.danger{background:var(--r);color:var(--red)}
+.btn.full{width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;min-height:44px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--g)}
+.sync{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--g)}.dot.off{background:#e0a100}
+.hero{background:linear-gradient(160deg,#1e8e5a,#2fae74);color:#fff;border-radius:22px;padding:20px;position:relative;overflow:hidden}
+.hero h1{color:#fff}.hero p{margin:6px 0 0;opacity:.92}
+.hero svg{position:absolute;right:-6px;bottom:-8px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--g);border-radius:99px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{border-radius:16px;padding:12px}
+.tile b{font-size:22px;display:block;line-height:1.15;overflow-wrap:anywhere}
+.tile span{font-size:13px;color:var(--mute)}
+.tiles.three .tile{padding:12px 8px}.tiles.three .tile b{font-size:clamp(14px,4.3vw,20px);white-space:nowrap;overflow-wrap:normal}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:56px;text-align:left;width:100%}
+.item .t{flex:1}.item .t>div:first-child{font-weight:600}
+.item .t>div+div{font-size:13px;color:var(--mute)}
+.item.done .t>div:first-child{text-decoration:line-through;color:var(--mute)}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.tick.on{background:var(--g);border-color:var(--g)}
+.tick.on::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.stars{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.star{flex:none;text-align:center;width:76px}.star .av{margin:0 auto 4px;width:44px;height:44px}
+.star small{display:block;font-size:13px;color:var(--mute)}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.quick button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;font-weight:600;font-size:14px;min-height:44px}
+.empty{padding:16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;min-height:40px}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--g2);color:var(--g)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days button{border-radius:12px;padding:6px 0;font-size:13px;font-weight:600;border:1px solid transparent}
+.days button b{display:block;font-size:17px}
+.days button.on{background:var(--g);color:#fff}.days button.today{border-color:var(--g)}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;font-weight:800}
+.cat{display:grid;gap:8px}
+.cat .r{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;max-width:600px}
+nav.tabs button{padding:8px 0 10px;font-size:11.5px;font-weight:600;color:var(--mute);display:grid;justify-items:center;gap:2px;min-height:56px}
+nav.tabs button.on{color:var(--g)}
+nav.tabs svg{width:24px;height:24px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.sheet .pane{background:var(--card);width:100%;max-width:600px;border-radius:22px 22px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#15221b;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:10;max-width:90vw}
+.err{background:var(--r);color:var(--red);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
+.center{text-align:center}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:12px;padding:12px 18px;font-weight:700;width:100%;min-height:48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><img src="icon-192.png" width="28" height="28" alt="" style="border-radius:8px">FamilyFlow</div>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Starting…</span></div>
+  </header>
+  <main id="view"><div class="empty">Loading FamilyFlow…</div></main>
+</div>
+<nav class="tabs" id="tabs" hidden><div id="tabsInner"></div></nav>
+<div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// ======================= CONFIG =======================
+const FIREBASE_CONFIG = { apiKey: "AIzaSyAiv2mM0dqzXwImXMR7J4D0h2Qg2ggMfXI", authDomain: "familyflow-17a9f.firebaseapp.com", projectId: "familyflow-17a9f", storageBucket: "familyflow-17a9f.firebasestorage.app", messagingSenderId: "92739622524", appId: "1:92739622524:web:dd0398f31d57d823595bf9" };
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+
+const { initializeApp } = await import(SDK + 'firebase-app.js');
+const A = await import(SDK + 'firebase-auth.js');
+const F = await import(SDK + 'firebase-firestore.js');
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = A.getAuth(app);
+let db;
+try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+catch (e) { db = F.getFirestore(app); }
+
+// ======================= HELPERS =======================
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const inr = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+const fmt = (s, o) => { const d = pd(s); return d ? d.toLocaleDateString('en-IN', o || { weekday: 'short', day: 'numeric', month: 'short' }) : (s || ''); };
+const fmtTime = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return t || ''; let H = +m[1]; const ap = H >= 12 ? 'PM' : 'AM'; H = H % 12 || 12; return H + ':' + m[2] + ' ' + ap; };
+const key = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 80);
+const MEALS = [['breakfast','Breakfast','var(--y)'],['lunch','Lunch','var(--g2)'],['snacks','Snacks','var(--p)'],['dinner','Dinner','var(--b)']];
+const COLORS = ['#1e8e5a','#3b6fd8','#e08a00','#d9443b','#8b5cf6','#0f9fb0','#c2417a','#5b7a1a'];
+const TX_CATS = { expense: ['Groceries','Vegetables & fruits','Milk','Rent','Electricity','Water','Gas','Internet & phone','Fuel','Transport','School & tuition','Medical','Eating out','Shopping','Function & gifts','Trip','Other'], income: ['Salary','Business','Rent received','Interest','Gift','Other'] };
+const EVENT_TYPES = [['birthday','🎂 Birthday'],['anniversary','💍 Anniversary'],['function','🎉 Function'],['festival','🪔 Festival'],['appointment','🩺 Appointment'],['school','🏫 School'],['other','📌 Other']];
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2800); }
+function sync(ok, txt) { $('#dot').className = 'dot' + (ok ? '' : ' off'); $('#syncTxt').textContent = txt; }
+window.addEventListener('online', () => sync(true, 'Online'));
+window.addEventListener('offline', () => sync(false, 'Offline – saves when back'));
+function errMsg(e) {
+  const c = e && e.code || '';
+  if (c.includes('permission-denied')) return 'You don\'t have permission to do that.';
+  if (c.includes('popup-closed') || c.includes('cancelled-popup')) return 'Sign-in was closed.';
+  if (c.includes('unauthorized-domain')) return 'This web address is not allowed for sign-in yet.';
+  if (c.includes('network')) return 'No internet. Please try again.';
+  return (e && e.message) || 'Something went wrong.';
+}
+async function run(p, okMsg) { try { await p; if (okMsg) toast(okMsg); return true; } catch (e) { console.error(e); toast(errMsg(e)); return false; } }
+
+// ======================= STATE =======================
+const S = { user: null, email: '', me: null, tab: 'home', d: { members: [], routines: [], tasks: [], meals: [], recipes: [], items: [], tx: [], budgets: [], events: [], trips: [] },
+  unsub: [], mealDay: '', weekOff: 0, shopF: 'pending', taskF: 'all', moneyR: 'month', moneyDay: '', moreView: 'menu', ready: {} };
+const isAdmin = () => S.me && S.me.role === 'admin';
+const isAdult = () => S.me && (S.me.role === 'admin' || S.me.role === 'adult');
+const members = () => S.d.members.filter(m => m.active);
+const mByEmail = e => S.d.members.find(m => m.id === e);
+const colorOf = e => { const i = S.d.members.findIndex(m => m.id === e); return COLORS[(i < 0 ? 0 : i) % COLORS.length]; };
+const avatar = (e, size) => { const m = mByEmail(e); const n = m ? m.name : '?'; return '<span class="av" style="background:' + (m ? colorOf(e) : '#5f6f66') + (size ? ';width:' + size + 'px;height:' + size + 'px' : '') + '">' + h(n.trim().charAt(0).toUpperCase() || '?') + '</span>'; };
+const col = name => F.collection(db, name);
+const ref = (name, id) => F.doc(db, name, id);
+const stamp = () => new Date().toISOString();
+
+// ======================= AUTH =======================
+function loginView(msg) {
+  $('#tabs').hidden = true; sync(true, '');
+  $('#view').innerHTML = heroArt('Welcome to FamilyFlow', 'Routines, meals, shopping and money for the whole family, in one place.') +
+    (msg ? '<div class="err">' + h(msg) + '</div>' : '') +
+    '<div class="card" style="margin-top:14px"><button class="gbtn" id="gsign"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-3.9-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="mute center" style="margin:10px 0 0">Only Gmail IDs added by the family admin can open FamilyFlow.</p></div>';
+  $('#gsign').onclick = async () => {
+    const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await A.signInWithPopup(auth, p); }
+    catch (e) {
+      if (String(e.code).includes('popup-blocked') || String(e.code).includes('operation-not-supported')) { try { await A.signInWithRedirect(auth, p); } catch (e2) { loginView(errMsg(e2)); } }
+      else if (!String(e.code).includes('popup-closed') && !String(e.code).includes('cancelled-popup')) loginView(errMsg(e));
+    }
+  };
+}
+function blockedView(email) {
+  $('#tabs').hidden = true;
+  $('#view').innerHTML = heroArt('Not added yet', 'FamilyFlow is private to your family.') +
+    '<div class="card" style="margin-top:14px"><p style="margin-top:0">Your Gmail <b>' + h(email) + '</b> is not in the family list, or access was turned off.</p><p class="mute">Ask the family admin to add this Gmail in FamilyFlow → More → Family, then tap Try again.</p><div class="row"><button class="btn" id="retry" style="flex:1">Try again</button><button class="btn ghost" id="out">Use another Gmail</button></div></div>';
+  $('#retry').onclick = () => location.reload();
+  $('#out').onclick = () => A.signOut(auth);
+}
+A.onAuthStateChanged(auth, async user => {
+  S.unsub.forEach(u => u()); S.unsub = []; S.ready = {};
+  S.user = user;
+  if (!user) { S.me = null; loginView(); return; }
+  S.email = String(user.email || '').toLowerCase();
+  $('#view').innerHTML = '<div class="empty">Opening your family space…</div>';
+  try {
+    let snap = await F.getDoc(ref('members', S.email));
+    if (!snap.exists()) {
+      // Only the project owner is allowed (by the database rules) to create their own admin entry.
+      try {
+        await F.setDoc(ref('members', S.email), { name: (user.displayName || 'Admin').split(' ')[0], email: S.email, role: 'admin', active: true, createdAt: stamp() });
+        snap = await F.getDoc(ref('members', S.email));
+      } catch (e) { /* not the owner: stays blocked */ }
+    }
+    if (!snap.exists() || snap.data().active !== true) { blockedView(S.email); return; }
+    S.me = Object.assign({ id: snap.id }, snap.data());
+    start();
+  } catch (e) { console.error(e); blockedView(S.email); }
+});
+
+// ======================= LIVE DATA =======================
+function start() {
+  const since = addDays(today(), -60);
+  const subs = [['members', null], ['routines', null], ['tasks', F.where('date', '>=', since)], ['meals', F.where('date', '>=', since)], ['recipes', null], ['items', null], ['events', null], ['trips', null]];
+  if (isAdult()) subs.push(['tx', null], ['budgets', null]);
+  subs.forEach(([name, cond]) => {
+    const q = cond ? F.query(col(name), cond) : col(name);
+    S.unsub.push(F.onSnapshot(q, snap => {
+      S.d[name] = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      S.ready[name] = true;
+      if (name === 'members') { const m = S.d.members.find(x => x.id === S.email); if (m) S.me = m; if (!m || !m.active) { blockedView(S.email); return; } }
+      sync(navigator.onLine, snap.metadata.fromCache && !navigator.onLine ? 'Offline – saves when back' : 'Live');
+      if (S.ready.routines && S.ready.tasks && S.ready.members) ensureTasks();
+      schedule();
+    }, e => { console.error(name, e); if (name === 'members') blockedView(S.email); }));
+  });
+  buildTabs(); $('#tabs').hidden = false; render();
+}
+let rafId = 0;
+function schedule() { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(() => { if (!$('#sheet').classList.contains('open') || S.tab) render(); }); }
+
+// ---- routines → today's tasks (one task per routine, day and person; id prevents duplicates) ----
+function dueOn(r, ds) {
+  if (!r.active) return false;
+  if (r.start && ds < r.start) return false;
+  if (r.end && ds > r.end) return false;
+  const d = pd(ds);
+  if (r.repeat === 'daily') return true;
+  if (r.repeat === 'days') return (r.days || []).includes(DOW[d.getDay()]);
+  if (r.repeat === 'monthly') { const s = pd(r.start || ds); return s.getDate() === d.getDate(); }
+  if (r.repeat === 'once') return r.start === ds;
+  return false;
+}
+const making = new Set();
+function ensureTasks() {
+  const t = today(), have = new Set(S.d.tasks.map(x => x.id));
+  S.d.routines.filter(r => dueOn(r, t)).forEach(r => {
+    const who = r.who === 'ALL' ? members().map(m => m.id) : [r.who];
+    who.forEach(e => {
+      if (!e || !mByEmail(e)) return;
+      const id = key(r.id + '_' + t + '_' + e);
+      if (have.has(id) || making.has(id)) return;
+      making.add(id);
+      F.setDoc(ref('tasks', id), { routineId: r.id, title: r.title, date: t, time: r.time || '', who: e, done: false, doneAt: '', createdAt: stamp() })
+        .catch(() => {}).finally(() => making.delete(id));
+    });
+  });
+}
+
+// ======================= NAV =======================
+const ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>',
+  routines: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  meals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 3v8m-3-8v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>',
+  shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+};
+function buildTabs() {
+  const tabs = [['home','Home'],['routines','Routines'],['meals','Meals'],['shop','Shopping']].concat(isAdult() ? [['money','Money']] : []).concat([['more','More']]);
+  $('#tabsInner').innerHTML = tabs.map(([k, l]) => '<button data-tab="' + k + '">' + ICONS[k] + l + '</button>').join('');
+}
+function render() {
+  if (!S.me) return;
+  document.querySelectorAll('#tabsInner button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const V = { home, routines, meals, shop, money, more };
+  $('#view').innerHTML = (V[S.tab] || home)();
+}
+
+// ======================= SCREENS =======================
+function heroArt(title, sub, extra) {
+  return '<section class="hero"><h1>' + h(title) + '</h1><p>' + h(sub) + '</p>' + (extra || '') +
+    '<svg width="120" height="100" viewBox="0 0 120 100" aria-hidden="true"><circle cx="40" cy="38" r="14" fill="#ffd9b8"/><path d="M18 100c0-26 10-40 22-40s22 14 22 40z" fill="#ffcf4a"/><circle cx="84" cy="44" r="12" fill="#f3c19d"/><path d="M64 100c0-22 9-34 20-34s20 12 20 34z" fill="#fff"/><circle cx="62" cy="64" r="9" fill="#ffd9b8"/><path d="M50 100c0-16 5-26 12-26s12 10 12 26z" fill="#9be3bf"/></svg></section>';
+}
+const todaysTasks = () => S.d.tasks.filter(x => x.date === today() && mByEmail(x.who)).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+function taskItem(t) {
+  const can = isAdult() || t.who === S.email;
+  return '<div class="item' + (t.done ? ' done' : '') + '"><button class="tick' + (t.done ? ' on' : '') + '" data-act="tick" data-id="' + h(t.id) + '" aria-label="Mark done"' + (can ? '' : ' disabled') + '></button><div class="t"><div>' + h(t.title) + '</div><div>' + h(fmtTime(t.time)) + ' · ' + h((mByEmail(t.who) || {}).name || '') + '</div></div>' + avatar(t.who, 30) + '</div>';
+}
+function weekStart(off) { const d = pd(today()); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * (off || 0)); return d; }
+function nextOccur(ev, from) {
+  if (!ev.yearly) return ev.date;
+  const d = pd(ev.date); if (!d) return ev.date;
+  const f = pd(from); let y = f.getFullYear();
+  let c = ymd(new Date(y, d.getMonth(), d.getDate()));
+  if (c < from) c = ymd(new Date(y + 1, d.getMonth(), d.getDate()));
+  return c;
+}
+function upcoming(days) {
+  const t = today(), end = addDays(t, days);
+  return S.d.events.map(e => Object.assign({}, e, { on: nextOccur(e, t) })).filter(e => e.on >= t && e.on <= end).sort((a, b) => (a.on + (a.time || '')).localeCompare(b.on + (b.time || '')));
+}
+
+function home() {
+  const t = today(), tasks = todaysTasks(), done = tasks.filter(x => x.done).length;
+  const pct = tasks.length ? Math.round(done * 100 / tasks.length) : 0;
+  const meals = S.d.meals.filter(m => m.date === t);
+  const pend = S.d.items.filter(i => !i.bought);
+  const ws = ymd(weekStart(0));
+  const stars = e => S.d.tasks.filter(x => x.who === e && x.done && x.date >= ws && x.date <= t).length;
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const spentToday = S.d.tx.filter(x => x.date === t && x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
+  const ev = upcoming(30);
+  return heroArt(greet + ', ' + S.me.name, fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }),
+      '<p style="margin-top:14px;font-weight:600">' + (tasks.length ? done + ' of ' + tasks.length + ' routines done today' : 'No routines today yet') + '</p><div class="bar" style="background:rgba(255,255,255,.3);margin-top:8px;max-width:70%"><i style="width:' + pct + '%;background:#fff"></i></div>') +
+    '<div class="tiles"><div class="tile" style="background:var(--g2)"><b>' + done + '/' + tasks.length + '</b><span>Routines done</span></div><div class="tile" style="background:var(--y)"><b>' + pend.length + '</b><span>Items to buy</span></div>' +
+    (isAdult() ? '<div class="tile" style="background:var(--o)"><b>' + inr(spentToday) + '</b><span>Spent today</span></div>' : '') +
+    '<div class="tile" style="background:var(--r)"><b style="font-size:16px">' + (ev[0] ? h(ev[0].title) : '—') + '</b><span>' + (ev[0] ? h(fmt(ev[0].on)) : 'No events soon') + '</span></div></div>' +
+    '<div class="quick"><button data-act="newRoutine">+ Routine</button><button data-act="goMeals">+ Meal</button>' + (isAdult() ? '<button data-act="newTx">+ Expense</button>' : '<button data-act="newItem">+ Item</button>') + '</div>' +
+    '<h2>Today\'s meals</h2><div class="card"><div class="list">' + MEALS.map(([k, l, c]) => { const m = meals.find(x => x.type === k); return '<div class="row" style="flex-wrap:nowrap"><span class="ic" style="background:' + c + '">' + l[0] + '</span><div style="flex:1"><div class="mute">' + l + '</div><div style="font-weight:600">' + (m ? h(m.dish) : '<span class="mute">Not planned</span>') + '</div></div></div>'; }).join('') + '</div></div>' +
+    '<h2>Today\'s routines</h2><div class="list">' + (tasks.length ? tasks.map(taskItem).join('') : '<div class="empty">No routines for today. Add one in Routines.</div>') + '</div>' +
+    '<h2>Stars this week</h2><div class="stars">' + members().map(m => '<div class="star">' + avatar(m.id) + '<b>' + h(m.name) + '</b><small>⭐ ' + stars(m.id) + '</small></div>').join('') + '</div>' +
+    (ev.length ? '<h2>Coming up</h2><div class="list">' + ev.slice(0, 4).map(evItem).join('') + '</div>' : '');
+}
+
+function routines() {
+  let tasks = todaysTasks(); if (S.taskF === 'mine') tasks = tasks.filter(x => x.who === S.email);
+  const rs = S.d.routines.slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const rep = r => r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Monthly' : r.repeat === 'once' ? 'Once' : (r.days || []).join(', ');
+  return '<div class="row between" style="margin-top:8px"><h1>Routines</h1>' + (isAdult() ? '<button class="btn" data-act="newRoutine">+ New</button>' : '') + '</div>' +
+    '<h2>Today</h2><div class="chips" style="margin-bottom:10px"><button class="chip' + (S.taskF === 'all' ? ' on' : '') + '" data-act="set" data-k="taskF" data-v="all">Everyone</button><button class="chip' + (S.taskF === 'mine' ? ' on' : '') + '" data-act="set" data-k="taskF" data-v="mine">Mine</button></div>' +
+    '<div class="list">' + (tasks.length ? tasks.map(taskItem).join('') : '<div class="empty">Nothing due today.</div>') + '</div>' +
+    '<h2>All routines</h2><div class="list">' + (rs.length ? rs.map(r => '<div class="item"><button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + ' · ' + h(r.who === 'ALL' ? 'Everyone' : ((mByEmail(r.who) || {}).name || '')) + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>').join('') : '<div class="empty">No routines yet. Try “Morning routine, 6:30 AM, every day, Everyone”.</div>') + '</div>' +
+    '<p class="mute" style="margin-top:14px">Today\'s tasks are made automatically from routines. Each tick earns a ⭐ star. Tap a routine to edit it.</p>';
+}
+
+function meals() {
+  const ws = weekStart(S.weekOff);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(ws.getDate() + i); return ymd(d); });
+  if (!days.includes(S.mealDay)) S.mealDay = days.includes(today()) ? today() : days[0];
+  const ms = S.d.meals.filter(m => m.date === S.mealDay);
+  const dishes = dishList();
+  return '<h1 style="margin-top:8px">Meal planner</h1>' +
+    '<div class="row between" style="margin:12px 0"><button class="chip" data-act="week" data-v="-1" aria-label="Previous week">‹</button><b>' + h(fmt(days[0], { day: 'numeric', month: 'short' }) + ' – ' + fmt(days[6], { day: 'numeric', month: 'short' })) + '</b><button class="chip" data-act="week" data-v="1" aria-label="Next week">›</button></div>' +
+    '<div class="days">' + days.map(s => '<button class="' + (s === S.mealDay ? 'on ' : '') + (s === today() ? 'today' : '') + '" data-act="set" data-k="mealDay" data-v="' + s + '">' + DOW[pd(s).getDay()] + '<b>' + pd(s).getDate() + '</b></button>').join('') + '</div>' +
+    '<div class="list" style="margin-top:14px">' + MEALS.map(([k, l, c]) => { const m = ms.find(x => x.type === k); return '<div class="item"><span class="ic" style="background:' + c + '">' + l[0] + '</span><div class="t"><div>' + (m ? h(m.dish) : '<span class="mute">Add ' + l.toLowerCase() + '</span>') + '</div><div>' + l + (m && m.servings ? ' · ' + h(m.servings) + ' servings' : '') + '</div></div>' + (isAdult() ? (m ? '<button class="chip" data-act="delMeal" data-id="' + h(m.id) + '">Remove</button>' : '<button class="chip on" data-act="newMeal" data-v="' + k + '">+ Add</button>') : '') + '</div>'; }).join('') + '</div>' +
+    (ms.length && isAdult() ? '<button class="btn ghost full" style="margin-top:14px" data-act="mealsToShop">Add this day\'s ingredients to shopping</button>' : '') +
+    '<h2>Dish library</h2><div class="chips">' + (dishes.length ? dishes.map(d => '<span class="chip">' + h(d) + '</span>').join('') : '<span class="mute">Dishes you add are saved here with their ingredients.</span>') + '</div>';
+}
+function dishList() { const s = new Set(); S.d.recipes.forEach(r => s.add(r.dish)); S.d.meals.forEach(m => s.add(m.dish)); return [...s].filter(Boolean).sort(); }
+
+function shop() {
+  const all = S.d.items.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const pend = all.filter(i => !i.bought), bought = all.filter(i => i.bought);
+  const list = S.shopF === 'pending' ? pend : S.shopF === 'done' ? bought : all;
+  const total = pend.reduce((s, i) => s + (+i.price || 0), 0);
+  const f = (k, l, n) => '<button class="chip' + (S.shopF === k ? ' on' : '') + '" data-act="set" data-k="shopF" data-v="' + k + '">' + l + ' (' + n + ')</button>';
+  return '<div class="row between" style="margin-top:8px"><h1>Shopping list</h1><button class="btn" data-act="newItem">+ Item</button></div>' +
+    '<div class="chips" style="margin:14px 0">' + f('pending', 'To buy', pend.length) + f('all', 'All', all.length) + f('done', 'Bought', bought.length) + '</div>' +
+    '<div class="list">' + (list.length ? list.map(i => '<div class="item' + (i.bought ? ' done' : '') + '"><button class="tick' + (i.bought ? ' on' : '') + '" data-act="buy" data-id="' + h(i.id) + '" aria-label="Mark bought"></button><div class="t"><div>' + h(i.name) + (i.qty ? ' (' + h(i.qty) + (i.unit ? ' ' + h(i.unit) : '') + ')' : '') + '</div><div>' + h(i.category || 'Other') + (i.bought && i.boughtBy ? ' · bought by ' + h(i.boughtBy) : '') + '</div></div><b>' + (i.price ? inr(i.price) : '') + '</b></div>').join('') : '<div class="empty">Nothing here.</div>') + '</div>' +
+    '<div class="card row between" style="margin-top:14px"><span>Estimated total to buy</span><b style="font-size:22px">' + inr(total) + '</b></div>' +
+    (bought.length ? '<button class="btn ghost full" style="margin-top:10px" data-act="clearBought">Clear bought items (' + bought.length + ')</button>' : '');
+}
+
+function money() {
+  if (!isAdult()) return '<div class="empty">Money is visible to adults only.</div>';
+  const t = today(), y = t.slice(0, 4);
+  const day = S.moneyDay && S.moneyDay <= t ? S.moneyDay : t;
+  const lm = (() => { const d = pd(t); d.setDate(1); d.setMonth(d.getMonth() - 1); return ymd(d).slice(0, 7); })();
+  const prefix = S.moneyR === 'day' ? day : S.moneyR === 'year' ? y : S.moneyR === 'last' ? lm : t.slice(0, 7);
+  const tx = S.d.tx.filter(x => String(x.date).startsWith(prefix)).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  let income = 0, spent = 0; const cats = {};
+  tx.forEach(x => { const a = +x.amount || 0; if (x.type === 'income') income += a; else { spent += a; cats[x.category] = (cats[x.category] || 0) + a; } });
+  const bal = income - spent;
+  const period = S.moneyR === 'day' ? 'daily' : S.moneyR === 'year' ? 'yearly' : 'monthly';
+  const budget = (S.d.budgets.find(b => b.id === period) || {}).amount || 0;
+  const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const maxC = catRows.length ? catRows[0][1] : 1;
+  const tabs = [['day','Day'],['month','This Month'],['last','Last Month'],['year','This Year']];
+  return '<div class="row between" style="margin-top:8px"><h1>Money</h1><button class="btn" data-act="newTx">+ Add</button></div>' +
+    '<div class="chips" style="margin-top:12px">' + tabs.map(([k, l]) => '<button class="chip' + (S.moneyR === k ? ' on' : '') + '" data-act="set" data-k="moneyR" data-v="' + k + '">' + l + '</button>').join('') + '</div>' +
+    (S.moneyR === 'day' ? '<div class="row between" style="margin-top:10px"><button class="chip" data-act="set" data-k="moneyDay" data-v="' + addDays(day, -1) + '">‹ Prev</button><b>' + h((day === t ? 'Today, ' : '') + fmt(day)) + '</b>' + (day < t ? '<button class="chip" data-act="set" data-k="moneyDay" data-v="' + addDays(day, 1) + '">Next ›</button>' : '<span style="width:70px"></span>') + '</div>' : '') +
+    '<div class="tiles three"><div class="tile" style="background:var(--g2)"><b>' + inr(income) + '</b><span>Income</span></div><div class="tile" style="background:var(--o)"><b>' + inr(spent) + '</b><span>Spent</span></div><div class="tile" style="background:' + (bal < 0 ? 'var(--r)' : 'var(--b)') + '"><b style="color:' + (bal < 0 ? 'var(--red)' : 'var(--g)') + '">' + (bal < 0 ? '−' : '') + inr(Math.abs(bal)) + '</b><span>Balance</span></div></div>' +
+    (S.moneyR !== 'last' ? '<div class="card" style="margin-top:10px"><div class="row between"><span>' + (budget ? 'Budget ' + inr(budget) + ' · Left <b style="color:' + (budget - spent < 0 ? 'var(--red)' : 'var(--g)') + '">' + inr(budget - spent) + '</b>' : 'No ' + period + ' budget set') + '</span><button class="chip" data-act="setBudget" data-v="' + period + '">' + (budget ? 'Edit' : 'Set budget') + '</button></div>' + (budget ? '<div class="bar" style="margin-top:8px"><i style="width:' + Math.min(100, Math.round(spent * 100 / budget)) + '%;' + (spent > budget ? 'background:var(--red)' : '') + '"></i></div>' : '') + '</div>' : '') +
+    (catRows.length ? '<h2>Where it went</h2><div class="card cat">' + catRows.map(([c, a]) => '<div class="r"><span>' + h(c) + '</span><div class="bar"><i style="width:' + Math.round(a * 100 / maxC) + '%;background:#e08a00"></i></div><b>' + inr(a) + '</b></div>').join('') + '</div>' : '') +
+    '<h2>Transactions</h2><div class="list">' + (tx.length ? tx.map(x => '<button class="item" data-act="editTx" data-id="' + h(x.id) + '"><span class="ic" style="background:' + (x.type === 'income' ? 'var(--g2)' : 'var(--o)') + '">' + (x.type === 'income' ? '↓' : '↑') + '</span><div class="t"><div>' + h(x.category) + (x.note ? ' · ' + h(x.note) : '') + '</div><div>' + h(fmt(x.date)) + (x.byName ? ' · ' + h(x.byName) : '') + '</div></div><b style="color:' + (x.type === 'income' ? 'var(--g)' : 'inherit') + '">' + (x.type === 'income' ? '+' : '−') + inr(x.amount) + '</b></button>').join('') : '<div class="empty">No entries for this period.</div>') + '</div>';
+}
+
+function evItem(e) {
+  const ty = EVENT_TYPES.find(x => x[0] === e.type) || EVENT_TYPES[6];
+  const age = e.yearly && e.year ? ' · ' + (pd(e.on).getFullYear() - e.year) + (e.type === 'birthday' ? ' years' : ' yrs') : '';
+  return '<button class="item" ' + (isAdult() ? 'data-act="editEvent" data-id="' + h(e.id) + '"' : '') + '><span class="ic" style="background:var(--r)">' + ty[1].split(' ')[0] + '</span><div class="t"><div>' + h(e.title) + '</div><div>' + h(fmt(e.on)) + (e.time ? ' · ' + h(fmtTime(e.time)) : '') + h(age) + (e.on === today() ? ' · Today!' : '') + '</div></div></button>';
+}
+function more() {
+  if (S.moreView === 'calendar') {
+    const list = upcoming(365);
+    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button>' + (isAdult() ? '<button class="btn" data-act="newEvent">+ Event</button>' : '') + '</div><h1 style="margin-top:10px">Calendar</h1><p class="mute">Birthdays, anniversaries, functions and appointments for the next 12 months.</p><div class="list">' + (list.length ? list.map(evItem).join('') : '<div class="empty">No events yet. Add birthdays and functions here.</div>') + '</div>';
+  }
+  if (S.moreView === 'trips') {
+    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button>' + (isAdult() ? '<button class="btn" data-act="newTrip">+ Trip</button>' : '') + '</div><h1 style="margin-top:10px">Trip planner</h1><div class="list" style="margin-top:12px">' +
+      (S.d.trips.length ? S.d.trips.slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).map(tp => { const c = tripCalc(tp); return '<button class="item" ' + (isAdult() ? 'data-act="editTrip" data-id="' + h(tp.id) + '"' : '') + '><span class="ic" style="background:var(--b)">✈</span><div class="t"><div>' + h(tp.destination) + '</div><div>' + h(fmt(tp.start)) + (tp.end ? ' – ' + h(fmt(tp.end)) : '') + ' · ' + h(tp.people || 1) + ' people · ' + inr(c.perPerson) + '/person</div></div><b>' + inr(c.total) + '</b></button>'; }).join('') : '<div class="empty">Plan a trip: add travel, stay, food and activity costs to see the total, cost per person and per day.</div>') + '</div>';
+  }
+  if (S.moreView === 'family') {
+    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button>' + (isAdmin() ? '<button class="btn" data-act="newMember">+ Member</button>' : '') + '</div><h1 style="margin-top:10px">Family</h1><div class="list" style="margin-top:12px">' +
+      S.d.members.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(m => '<button class="item" ' + (isAdmin() ? 'data-act="editMember" data-id="' + h(m.id) + '"' : '') + '>' + avatar(m.id) + '<div class="t"><div>' + h(m.name) + (m.id === S.email ? ' <span class="pill">You</span>' : '') + '</div><div>' + h(m.id) + ' · ' + h(m.role) + (m.active ? '' : ' · <b style="color:var(--red)">blocked</b>') + '</div></div></button>').join('') + '</div>' +
+      (isAdmin() ? '<p class="mute" style="margin-top:12px">To give access: add the person\'s Gmail here and share the app link. They tap “Sign in with Google” with that Gmail. To remove access, tap the person and turn Access off.</p>' : '<p class="mute">Only the admin can add or change family members.</p>');
+  }
+  const L = [['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in FamilyFlow']];
+  return '<h1 style="margin-top:8px">More</h1><div class="list" style="margin-top:14px">' + L.map(([k, i, t, s]) => '<button class="item" data-act="set" data-k="moreView" data-v="' + k + '"><span class="ic" style="background:var(--g2)">' + i + '</span><div class="t"><div>' + t + '</div><div>' + s + '</div></div></button>').join('') + '</div>' +
+    '<h2>Account</h2><div class="list"><div class="item"><div class="t"><div>' + h(S.me.name) + ' <span class="pill">' + h(S.me.role) + '</span></div><div>' + h(S.email) + '</div></div></div><button class="item" data-act="signOut"><div class="t"><div>Sign out</div><div>Use a different Gmail</div></div></button></div>' +
+    '<p class="mute" style="margin-top:14px">Tip: in Chrome tap ⋮ → <b>Install app</b> (or Add to Home screen) to open FamilyFlow like a normal app.</p>';
+}
+function tripCalc(t) {
+  const n = k => +t[k] || 0;
+  const total = n('transport') + n('stay') + n('food') + n('activities') + n('misc') + n('reserve');
+  const people = Math.max(1, n('people'));
+  const days = t.start && t.end ? Math.max(1, Math.round((pd(t.end) - pd(t.start)) / 864e5) + 1) : Math.max(1, n('nights') + 1);
+  return { total, perPerson: total / people, perDay: total / days, days, left: n('budget') ? n('budget') - total : null };
+}
+
+// ======================= FORMS =======================
+function openSheet(html) { $('#pane').innerHTML = html; $('#sheet').classList.add('open'); }
+function closeSheet() { $('#sheet').classList.remove('open'); render(); }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+const btns = (label, del) => '<div class="row" style="margin-top:18px"><button class="btn" type="submit" style="flex:1">' + label + '</button><button class="btn ghost" type="button" data-act="close">Cancel</button></div>' + (del ? '<button class="btn danger full" type="button" id="del" style="margin-top:10px">' + del + '</button>' : '');
+const opt = (v, l, sel) => '<option value="' + h(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + h(l) + '</option>';
+async function submit(form, fn, msg) {
+  const b = form.querySelector('button[type=submit]'); b.disabled = true; const o = b.textContent; b.textContent = 'Saving…';
+  const ok = await run(fn(), msg); if (ok) closeSheet(); else { b.disabled = false; b.textContent = o; }
+}
+function onDel(fn, msg) { const d = $('#del'); if (d) d.onclick = async () => { if (d.dataset.sure) { if (await run(fn(), msg)) closeSheet(); } else { d.dataset.sure = 1; d.textContent = 'Tap again to delete'; } }; }
+
+function routineForm(r) {
+  r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: 'ALL', start: today(), active: true };
+  openSheet('<h2 style="margin-top:0">' + (r.id ? 'Edit routine' : 'New routine') + '</h2><form id="f"><label for="a">What</label><input id="a" required maxlength="80" value="' + h(r.title) + '" placeholder="Morning routine"><label for="b">Time</label><input id="b" type="time" required value="' + h(r.time) + '"><label for="c">Repeats</label><select id="c">' + opt('daily', 'Every day', r.repeat) + opt('days', 'Selected days', r.repeat) + opt('monthly', 'Every month (same date)', r.repeat) + opt('once', 'Only once', r.repeat) + '</select><div id="dd"' + (r.repeat === 'days' ? '' : ' hidden') + '><label>Days</label><div class="chips">' + DOW.map(d => '<button type="button" class="chip' + ((r.days || []).includes(d) ? ' on' : '') + '" data-day="' + d + '">' + d + '</button>').join('') + '</div></div><label for="w">For</label><select id="w">' + opt('ALL', 'Everyone', r.who) + members().map(m => opt(m.id, m.name, r.who)).join('') + '</select><label for="s">Start date</label><input id="s" type="date" required value="' + h(r.start) + '">' + btns('Save routine', r.id ? 'Delete routine' : '') + '</form>');
+  $('#c').onchange = e => $('#dd').hidden = e.target.value !== 'days';
+  $('#dd').onclick = e => { const b = e.target.closest('[data-day]'); if (b) b.classList.toggle('on'); };
+  $('#f').onsubmit = e => { e.preventDefault();
+    const days = [...document.querySelectorAll('#dd .chip.on')].map(b => b.dataset.day);
+    if ($('#c').value === 'days' && !days.length) { toast('Pick at least one day'); return; }
+    const data = { title: $('#a').value.trim(), time: $('#b').value, repeat: $('#c').value, days, who: $('#w').value, start: $('#s').value, active: r.active !== false, updatedAt: stamp() };
+    submit(e.target, () => r.id ? F.updateDoc(ref('routines', r.id), data) : F.addDoc(col('routines'), Object.assign(data, { createdBy: S.email, createdAt: stamp() })), 'Routine saved');
+  };
+  if (r.id) onDel(() => F.deleteDoc(ref('routines', r.id)), 'Routine deleted');
+}
+function mealForm(type) {
+  const date = S.mealDay, label = (MEALS.find(m => m[0] === type) || [])[1];
+  openSheet('<h2 style="margin-top:0">' + h(label) + ' · ' + h(fmt(date)) + '</h2><form id="f"><label for="a">Dish</label><input id="a" list="dl" required maxlength="80" placeholder="Idli & sambar"><datalist id="dl">' + dishList().map(d => '<option value="' + h(d) + '">').join('') + '</datalist><label for="b">Servings</label><input id="b" type="number" min="1" max="50" value="' + Math.max(members().length, 1) + '"><label for="c">Ingredients (comma separated)</label><input id="c" placeholder="rice, urad dal, tomato"><p class="mute" id="hint">Saved with the dish, so next time they fill in automatically.</p>' + btns('Save meal') + '</form>');
+  const rec = d => S.d.recipes.find(r => r.id === key(d));
+  $('#a').onchange = () => { const r = rec($('#a').value); if (r) $('#c').value = (r.ingredients || []).join(', '); };
+  $('#f').onsubmit = e => { e.preventDefault();
+    const dish = $('#a').value.trim();
+    const ws = ymd(weekStart(S.weekOff)), we = addDays(ws, 6);
+    const rep = S.d.meals.find(m => String(m.dish).toLowerCase() === dish.toLowerCase() && m.date >= ws && m.date <= we);
+    if (rep && !e.target.dataset.ok) { const hn = $('#hint'); hn.textContent = dish + ' is already planned on ' + fmt(rep.date) + '. Tap Save again to keep it anyway.'; hn.style.color = 'var(--red)'; e.target.dataset.ok = 1; return; }
+    const ingr = $('#c').value.split(',').map(s => s.trim()).filter(Boolean);
+    submit(e.target, async () => {
+      if (ingr.length) await F.setDoc(ref('recipes', key(dish)), { dish, ingredients: ingr, updatedAt: stamp() });
+      await F.setDoc(ref('meals', date + '_' + type), { date, type, dish, servings: +$('#b').value || 1, by: S.email, createdAt: stamp() });
+    }, 'Meal saved');
+  };
+}
+function itemForm() {
+  openSheet('<h2 style="margin-top:0">Add to shopping list</h2><form id="f"><label for="a">Item</label><input id="a" required maxlength="60" placeholder="Tomatoes"><div class="row"><div style="flex:1"><label for="b">Qty</label><input id="b" inputmode="decimal" placeholder="1"></div><div style="flex:1"><label for="c">Unit</label><select id="c">' + ['kg','g','L','ml','pcs','pack','dozen'].map(u => opt(u, u)).join('') + '</select></div></div><label for="d">Estimated price (₹)</label><input id="d" type="number" min="0" step="1" inputmode="numeric" placeholder="40"><label for="e">Category</label><select id="e">' + ['Vegetables','Fruits','Groceries','Dairy','Household','Medicines','Other'].map(c => opt(c, c)).join('') + '</select>' + btns('Add item') + '</form>');
+  $('#f').onsubmit = e => { e.preventDefault(); const q = $('#b').value.trim();
+    submit(e.target, () => F.addDoc(col('items'), { name: $('#a').value.trim(), qty: q, unit: q ? $('#c').value : '', price: +$('#d').value || 0, category: $('#e').value, bought: false, boughtBy: '', boughtAt: '', by: S.email, createdAt: stamp() }), 'Item added');
+  };
+}
+function txForm(x) {
+  x = x || { type: 'expense', date: S.moneyR === 'day' && S.moneyDay ? S.moneyDay : today(), amount: '', category: 'Groceries', note: '' };
+  const cats = t => TX_CATS[t].map(c => opt(c, c, x.category)).join('');
+  openSheet('<h2 style="margin-top:0">' + (x.id ? 'Edit entry' : 'Add money entry') + '</h2><form id="f"><div class="chips" id="ty">' + ['expense','income'].map(t => '<button type="button" class="chip' + (x.type === t ? ' on' : '') + '" data-t="' + t + '">' + (t === 'expense' ? '↑ Spent' : '↓ Income') + '</button>').join('') + '</div><label for="a">Amount (₹)</label><input id="a" type="number" min="1" step="0.01" inputmode="decimal" required value="' + h(x.amount) + '"><label for="b">Category</label><select id="b">' + cats(x.type) + '</select><label for="c">Date</label><input id="c" type="date" required value="' + h(x.date) + '"><label for="d">Note (optional)</label><input id="d" maxlength="80" value="' + h(x.note) + '" placeholder="e.g. Reliance Fresh">' + btns('Save', x.id ? 'Delete entry' : '') + '</form>');
+  let type = x.type;
+  $('#ty').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; type = b.dataset.t; document.querySelectorAll('#ty .chip').forEach(c => c.classList.toggle('on', c === b)); $('#b').innerHTML = cats(type); };
+  $('#f').onsubmit = e => { e.preventDefault();
+    const data = { type, amount: Math.round((+$('#a').value || 0) * 100) / 100, category: $('#b').value, date: $('#c').value, note: $('#d').value.trim(), updatedAt: stamp() };
+    if (!(data.amount > 0)) { toast('Enter an amount'); return; }
+    submit(e.target, () => x.id ? F.updateDoc(ref('tx', x.id), data) : F.addDoc(col('tx'), Object.assign(data, { by: S.email, byName: S.me.name, createdAt: stamp() })), 'Saved');
+  };
+  if (x.id) onDel(() => F.deleteDoc(ref('tx', x.id)), 'Entry deleted');
+}
+function budgetForm(period) {
+  const b = S.d.budgets.find(x => x.id === period) || {};
+  openSheet('<h2 style="margin-top:0">' + h(period.charAt(0).toUpperCase() + period.slice(1)) + ' budget</h2><form id="f"><label for="a">Budget amount (₹)</label><input id="a" type="number" min="0" step="1" inputmode="numeric" required value="' + h(b.amount || '') + '"><p class="mute">Set 0 to remove the budget.</p>' + btns('Save budget') + '</form>');
+  $('#f').onsubmit = e => { e.preventDefault(); submit(e.target, () => F.setDoc(ref('budgets', period), { amount: +$('#a').value || 0, updatedAt: stamp() }), 'Budget saved'); };
+}
+function eventForm(ev) {
+  ev = ev || { title: '', type: 'birthday', date: today(), time: '', yearly: true, year: '', note: '' };
+  openSheet('<h2 style="margin-top:0">' + (ev.id ? 'Edit event' : 'New event') + '</h2><form id="f"><label for="a">Title</label><input id="a" required maxlength="80" value="' + h(ev.title) + '" placeholder="Amma\'s birthday"><label for="b">Type</label><select id="b">' + EVENT_TYPES.map(([k, l]) => opt(k, l, ev.type)).join('') + '</select><label for="c">Date</label><input id="c" type="date" required value="' + h(ev.date) + '"><label for="d">Time (optional)</label><input id="d" type="time" value="' + h(ev.time) + '"><label class="row" style="font-weight:600"><input id="e" type="checkbox" style="width:auto;min-height:0"' + (ev.yearly ? ' checked' : '') + '> Repeats every year</label><label for="g">Born / started in year (optional, shows age)</label><input id="g" type="number" min="1900" max="2100" value="' + h(ev.year) + '"><label for="n">Note</label><input id="n" maxlength="120" value="' + h(ev.note) + '">' + btns('Save event', ev.id ? 'Delete event' : '') + '</form>');
+  $('#f').onsubmit = e => { e.preventDefault();
+    const data = { title: $('#a').value.trim(), type: $('#b').value, date: $('#c').value, time: $('#d').value, yearly: $('#e').checked, year: +$('#g').value || '', note: $('#n').value.trim(), updatedAt: stamp() };
+    submit(e.target, () => ev.id ? F.updateDoc(ref('events', ev.id), data) : F.addDoc(col('events'), Object.assign(data, { by: S.email, createdAt: stamp() })), 'Event saved');
+  };
+  if (ev.id) onDel(() => F.deleteDoc(ref('events', ev.id)), 'Event deleted');
+}
+function tripForm(tp) {
+  tp = tp || { destination: '', start: today(), end: '', people: members().length || 1, transport: '', stay: '', food: '', activities: '', misc: '', reserve: '', budget: '', notes: '' };
+  const num = (id, l, v) => '<div style="flex:1;min-width:140px"><label for="' + id + '">' + l + '</label><input id="' + id + '" type="number" min="0" step="1" inputmode="numeric" value="' + h(v) + '"></div>';
+  openSheet('<h2 style="margin-top:0">' + (tp.id ? 'Edit trip' : 'Plan a trip') + '</h2><form id="f"><label for="a">Destination</label><input id="a" required maxlength="80" value="' + h(tp.destination) + '" placeholder="Ooty"><div class="row"><div style="flex:1;min-width:140px"><label for="s">From</label><input id="s" type="date" required value="' + h(tp.start) + '"></div><div style="flex:1;min-width:140px"><label for="e">To</label><input id="e" type="date" value="' + h(tp.end) + '"></div></div><div class="row">' + num('p', 'People', tp.people) + num('bu', 'Budget (₹)', tp.budget) + '</div><div class="row">' + num('t1', 'Travel (₹)', tp.transport) + num('t2', 'Stay / hotel (₹)', tp.stay) + '</div><div class="row">' + num('t3', 'Food (₹)', tp.food) + num('t4', 'Activities & tickets (₹)', tp.activities) + '</div><div class="row">' + num('t5', 'Other (₹)', tp.misc) + num('t6', 'Emergency reserve (₹)', tp.reserve) + '</div><div class="card" id="calc" style="margin-top:14px"></div><label for="n">Notes</label><input id="n" maxlength="200" value="' + h(tp.notes) + '">' + btns('Save trip', tp.id ? 'Delete trip' : '') + '</form>');
+  const read = () => ({ destination: $('#a').value.trim(), start: $('#s').value, end: $('#e').value, people: +$('#p').value || 1, budget: +$('#bu').value || 0, transport: +$('#t1').value || 0, stay: +$('#t2').value || 0, food: +$('#t3').value || 0, activities: +$('#t4').value || 0, misc: +$('#t5').value || 0, reserve: +$('#t6').value || 0, notes: $('#n').value.trim() });
+  const show = () => { const c = tripCalc(read()); $('#calc').innerHTML = '<div class="row between"><span>Estimated total</span><b style="font-size:20px">' + inr(c.total) + '</b></div><div class="row between mute"><span>Per person</span><b>' + inr(c.perPerson) + '</b></div><div class="row between mute"><span>Per day (' + c.days + ' days)</span><b>' + inr(c.perDay) + '</b></div>' + (c.left !== null ? '<div class="row between mute"><span>Budget left</span><b style="color:' + (c.left < 0 ? 'var(--red)' : 'var(--g)') + '">' + (c.left < 0 ? '−' : '') + inr(Math.abs(c.left)) + '</b></div>' : ''); };
+  $('#f').oninput = show; show();
+  $('#f').onsubmit = e => { e.preventDefault(); const data = Object.assign(read(), { updatedAt: stamp() });
+    submit(e.target, () => tp.id ? F.updateDoc(ref('trips', tp.id), data) : F.addDoc(col('trips'), Object.assign(data, { by: S.email, createdAt: stamp() })), 'Trip saved'); };
+  if (tp.id) onDel(() => F.deleteDoc(ref('trips', tp.id)), 'Trip deleted');
+}
+function memberForm(m) {
+  const isNew = !m; m = m || { name: '', id: '', role: 'adult', active: true };
+  openSheet('<h2 style="margin-top:0">' + (isNew ? 'Add family member' : 'Edit ' + h(m.name)) + '</h2><form id="f"><label for="a">Name</label><input id="a" required maxlength="40" value="' + h(m.name) + '"><label for="b">Gmail (they sign in with this)</label><input id="b" type="email" required value="' + h(m.id) + '"' + (isNew ? '' : ' disabled') + ' placeholder="name@gmail.com"><label for="c">Role</label><select id="c">' + opt('adult', 'Adult – everything except members', m.role) + opt('child', 'Child – routines, meals, shopping (no money)', m.role) + opt('admin', 'Admin – full control', m.role) + '</select>' + (isNew ? '' : '<label class="row" style="font-weight:600"><input id="d" type="checkbox" style="width:auto;min-height:0"' + (m.active ? ' checked' : '') + '> Access on</label>') + btns(isNew ? 'Add member' : 'Save') + '</form>');
+  $('#f').onsubmit = e => { e.preventDefault();
+    const email = (isNew ? $('#b').value : m.id).trim().toLowerCase();
+    if (isNew && S.d.members.some(x => x.id === email)) { toast('This Gmail is already added'); return; }
+    const active = isNew ? true : $('#d').checked;
+    if (email === S.email && (!active || $('#c').value !== 'admin')) { toast('You cannot remove your own admin access'); return; }
+    const data = { name: $('#a').value.trim(), email, role: $('#c').value, active, updatedAt: stamp() };
+    submit(e.target, () => isNew ? F.setDoc(ref('members', email), Object.assign(data, { createdAt: stamp(), addedBy: S.email })) : F.updateDoc(ref('members', email), data), isNew ? 'Added. Send them the app link.' : 'Saved');
+  };
+}
+
+// ======================= TAPS =======================
+const ACT = {
+  close: () => closeSheet(),
+  set: d => { S[d.k] = d.v; render(); if (d.k === 'moreView' || d.k === 'moneyR') window.scrollTo(0, 0); },
+  week: d => { S.weekOff += +d.v; S.mealDay = ''; render(); },
+  goMeals: () => { S.tab = 'meals'; S.weekOff = 0; S.mealDay = today(); render(); },
+  newRoutine: () => isAdult() ? routineForm() : toast('Ask an adult to add routines'),
+  editRoutine: d => routineForm(S.d.routines.find(r => r.id === d.id)),
+  toggleRoutine: d => { const r = S.d.routines.find(x => x.id === d.id); if (r) run(F.updateDoc(ref('routines', r.id), { active: !r.active }), r.active ? 'Paused' : 'Turned on'); },
+  tick: d => { const t = S.d.tasks.find(x => x.id === d.id); if (t) run(F.updateDoc(ref('tasks', t.id), { done: !t.done, doneAt: t.done ? '' : stamp() }), t.done ? 'Marked not done' : 'Done! ⭐'); },
+  newMeal: d => mealForm(d.v),
+  delMeal: d => run(F.deleteDoc(ref('meals', d.id)), 'Meal removed'),
+  mealsToShop: () => {
+    const pend = new Set(S.d.items.filter(i => !i.bought).map(i => String(i.name).toLowerCase()));
+    const batch = F.writeBatch(db); let n = 0;
+    S.d.meals.filter(m => m.date === S.mealDay).forEach(m => { const r = S.d.recipes.find(x => x.id === key(m.dish)); (r ? r.ingredients : []).forEach(g => { const k = g.toLowerCase(); if (pend.has(k)) return; pend.add(k); n++; batch.set(F.doc(col('items')), { name: g, qty: '', unit: '', price: 0, category: 'From meal plan', bought: false, boughtBy: '', boughtAt: '', by: S.email, createdAt: stamp() }); }); });
+    if (!n) { toast('All ingredients are already on the list'); return; }
+    run(batch.commit(), n + ' items added to shopping');
+  },
+  newItem: () => itemForm(),
+  buy: d => { const i = S.d.items.find(x => x.id === d.id); if (i) run(F.updateDoc(ref('items', i.id), { bought: !i.bought, boughtBy: i.bought ? '' : S.me.name, boughtAt: i.bought ? '' : stamp() }), i.bought ? 'Back on the list' : 'Bought'); },
+  clearBought: () => { const b = F.writeBatch(db); S.d.items.filter(i => i.bought).forEach(i => b.delete(ref('items', i.id))); run(b.commit(), 'Cleared'); },
+  newTx: () => { if (S.tab !== 'money') S.tab = 'money'; render(); txForm(); },
+  editTx: d => txForm(S.d.tx.find(x => x.id === d.id)),
+  setBudget: d => budgetForm(d.v),
+  newEvent: () => eventForm(),
+  editEvent: d => eventForm(S.d.events.find(x => x.id === d.id)),
+  newTrip: () => tripForm(),
+  editTrip: d => tripForm(S.d.trips.find(x => x.id === d.id)),
+  newMember: () => memberForm(),
+  editMember: d => memberForm(S.d.members.find(x => x.id === d.id)),
+  signOut: () => A.signOut(auth)
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && !b.disabled) { e.preventDefault(); const f = ACT[b.dataset.act]; if (f) f(b.dataset); return; }
+  const t = e.target.closest('[data-tab]');
+  if (t) { S.tab = t.dataset.tab; if (S.tab === 'more') S.moreView = 'menu'; render(); window.scrollTo(0, 0); }
+});
+// Keep "today" fresh if the app stays open past midnight
+setInterval(() => { if (S.me && S._day !== today()) { S._day = today(); ensureTasks(); render(); } }, 60000);
+S._day = today();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

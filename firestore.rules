@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function em() { return request.auth.token.email.lower(); }
+    function isOwner() { return signedIn() && em() == 'arjunsuresh9616@gmail.com'; }
+    function memberPath() { return /databases/$(database)/documents/members/$(em()); }
+    function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
+    function role() { return get(memberPath()).data.role; }
+    function isAdmin() { return isOwner() || (isMember() && role() == 'admin'); }
+    function isAdult() { return isAdmin() || (isMember() && role() == 'adult'); }
+
+    // Family list: only the admin can add, change or block people.
+    match /members/{email} {
+      allow read: if isMember() || (signedIn() && email == em());
+      allow write: if isAdmin();
+    }
+    // Money: adults and admin only (children cannot see it).
+    match /tx/{id} { allow read, write: if isAdult(); }
+    match /budgets/{id} { allow read, write: if isAdult(); }
+    // Plans: everyone in the family can see; adults can change.
+    match /routines/{id} { allow read: if isMember(); allow write: if isAdult(); }
+    match /meals/{id} { allow read: if isMember(); allow write: if isAdult(); }
+    match /recipes/{id} { allow read: if isMember(); allow write: if isAdult(); }
+    match /events/{id} { allow read: if isMember(); allow write: if isAdult(); }
+    match /trips/{id} { allow read: if isMember(); allow write: if isAdult(); }
+    // Daily tasks: anyone in the family can create today's tasks; children can only tick their own.
+    match /tasks/{id} {
+      allow read, create: if isMember();
+      allow update: if isAdult() || (isMember() && resource.data.who == em()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'doneAt']));
+      allow delete: if isAdult();
+    }
+    // Shopping list: everyone in the family can add and tick.
+    match /items/{id} { allow read, write: if isMember(); }
+  }
+}
