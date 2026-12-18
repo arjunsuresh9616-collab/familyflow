@@ -361,18 +361,21 @@ function money() {
   const day = S.moneyDay && S.moneyDay <= t ? S.moneyDay : t;
   const lm = (() => { const d = pd(t); d.setDate(1); d.setMonth(d.getMonth() - 1); return ymd(d).slice(0, 7); })();
   const prefix = S.moneyR === 'day' ? day : S.moneyR === 'year' ? y : S.moneyR === 'last' ? lm : t.slice(0, 7);
-  const tx = S.d.tx.filter(x => String(x.date).startsWith(prefix)).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  const wkFrom = ymd(weekStart(0)), wkTo = addDays(wkFrom, 6);
+  const inRange = x => S.moneyR === 'week' ? (x.date >= wkFrom && x.date <= wkTo) : String(x.date).startsWith(prefix);
+  const tx = S.d.tx.filter(inRange).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
   let income = 0, spent = 0; const cats = {};
   tx.forEach(x => { const a = +x.amount || 0; if (x.type === 'income') income += a; else { spent += a; cats[x.category] = (cats[x.category] || 0) + a; } });
   const bal = income - spent;
-  const period = S.moneyR === 'day' ? 'daily' : S.moneyR === 'year' ? 'yearly' : 'monthly';
+  const period = S.moneyR === 'day' ? 'daily' : S.moneyR === 'week' ? 'weekly' : S.moneyR === 'year' ? 'yearly' : 'monthly';
   const budget = (S.d.budgets.find(b => b.id === period) || {}).amount || 0;
   const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]);
   const maxC = catRows.length ? catRows[0][1] : 1;
-  const tabs = [['day','Day'],['month','This Month'],['last','Last Month'],['year','This Year']];
+  const tabs = [['day','Day'],['week','This Week'],['month','This Month'],['last','Last Month'],['year','This Year']];
   return '<div class="row between" style="margin-top:8px"><h1>Money</h1><button class="btn" data-act="newTx">+ Add</button></div>' +
     '<div class="chips" style="margin-top:12px">' + tabs.map(([k, l]) => '<button class="chip' + (S.moneyR === k ? ' on' : '') + '" data-act="set" data-k="moneyR" data-v="' + k + '">' + l + '</button>').join('') + '</div>' +
     (S.moneyR === 'day' ? '<div class="row between" style="margin-top:10px"><button class="chip" data-act="set" data-k="moneyDay" data-v="' + addDays(day, -1) + '">‹ Prev</button><b>' + h((day === t ? 'Today, ' : '') + fmt(day)) + '</b>' + (day < t ? '<button class="chip" data-act="set" data-k="moneyDay" data-v="' + addDays(day, 1) + '">Next ›</button>' : '<span style="width:70px"></span>') + '</div>' : '') +
+    (S.moneyR === 'week' ? '<p class="mute" style="margin:10px 0 0">' + h(fmt(wkFrom, { day: 'numeric', month: 'short' }) + ' – ' + fmt(wkTo, { day: 'numeric', month: 'short' })) + ' (Mon – Sun)</p>' : '') +
     '<div class="tiles three"><div class="tile" style="background:var(--g2)"><b>' + inr(income) + '</b><span>Income</span></div><div class="tile" style="background:var(--o)"><b>' + inr(spent) + '</b><span>Spent</span></div><div class="tile" style="background:' + (bal < 0 ? 'var(--r)' : 'var(--b)') + '"><b style="color:' + (bal < 0 ? 'var(--red)' : 'var(--g)') + '">' + (bal < 0 ? '−' : '') + inr(Math.abs(bal)) + '</b><span>Balance</span></div></div>' +
     (S.moneyR !== 'last' ? '<div class="card" style="margin-top:10px"><div class="row between"><span>' + (budget ? 'Budget ' + inr(budget) + ' · Left <b style="color:' + (budget - spent < 0 ? 'var(--red)' : 'var(--g)') + '">' + inr(budget - spent) + '</b>' : 'No ' + period + ' budget set') + '</span><button class="chip" data-act="setBudget" data-v="' + period + '">' + (budget ? 'Edit' : 'Set budget') + '</button></div>' + (budget ? '<div class="bar" style="margin-top:8px"><i style="width:' + Math.min(100, Math.round(spent * 100 / budget)) + '%;' + (spent > budget ? 'background:var(--red)' : '') + '"></i></div>' : '') + '</div>' : '') +
     (catRows.length ? '<h2>Where it went</h2><div class="card cat">' + catRows.map(([c, a]) => '<div class="r"><span>' + h(c) + '</span><div class="bar"><i style="width:' + Math.round(a * 100 / maxC) + '%;background:#e08a00"></i></div><b>' + inr(a) + '</b></div>').join('') + '</div>' : '') +
