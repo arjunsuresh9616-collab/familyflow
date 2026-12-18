@@ -444,7 +444,7 @@ function tripCalc(t) {
 
 // ======================= FORMS =======================
 function openSheet(html) { $('#pane').innerHTML = html; $('#sheet').classList.add('open'); }
-function closeSheet() { $('#sheet').classList.remove('open'); render(); }
+function closeSheet() { $('#sheet').classList.remove('open'); try { if (typeof wantListen !== 'undefined') { wantListen = false; if (rec) rec.abort(); } } catch (e) {} render(); }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 const btns = (label, del) => '<div class="row" style="margin-top:18px"><button class="btn" type="submit" style="flex:1">' + label + '</button><button class="btn ghost" type="button" data-act="close">Cancel</button></div>' + (del ? '<button class="btn danger full" type="button" id="del" style="margin-top:10px">' + del + '</button>' : '');
 const opt = (v, l, sel) => '<option value="' + h(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + h(l) + '</option>';
@@ -711,7 +711,7 @@ function editParsed(p) {
   if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
   if (p.kind === 'tick') { closeSheet(); }
 }
-const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
+const EXAMPLES = ['Spent 500 on groceries then add milk 2 litres', 'Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
 function voiceSheet(state, text, info) {
   const canMic = !!SR;
   openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
@@ -724,31 +724,66 @@ function voiceSheet(state, text, info) {
   $('#pane').querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#vt').value = b.dataset.ex; handleSpeech(b.dataset.ex); });
   if (canMic) $('#vmic').onclick = () => listen();
 }
+function splitCommands(text) {
+  return String(text || '').split(/\s*(?:[.;!?]\s+|\b(?:and then|then|after that|also add|also)\b)\s*/i).map(x => x.trim()).filter(x => x.length > 2);
+}
 function handleSpeech(text) {
+  try { wantListen = false; if (rec) rec.abort(); } catch (e) {}
   text = String(text || '').trim();
   if (!text) { voiceSheet('idle', '', 'I didn\'t catch anything. Tap the mic and try again.'); return; }
-  const p = parseVoice(text);
-  const d = describe(p);
-  if (!d) { voiceSheet('idle', text, 'Sorry, I couldn\'t understand that. Try one of the examples below.'); return; }
-  if (!allowed(p)) { voiceSheet('idle', text, 'Only adults can add this. You can add shopping items or tick your own routines.'); return; }
-  openSheet('<h2 style="margin-top:0">' + h(d.title) + '</h2><p class="mute" style="margin-top:-4px">You said: “' + h(text) + '”</p><div class="card kv">' + d.html + '</div>' +
-    '<div class="row" style="margin-top:16px"><button class="btn" id="vsave" style="flex:1">Save</button><button class="btn ghost" id="vedit">' + (p.kind === 'tick' ? 'Cancel' : 'Edit') + '</button></div>' +
-    '<button class="btn ghost full" style="margin-top:10px" id="vagain">🎤 Say again</button>');
-  $('#vsave').onclick = async () => { const b = $('#vsave'); b.disabled = true; b.textContent = 'Saving…'; if (await run(saveParsed(p), 'Saved by voice ✓')) closeSheet(); else { b.disabled = false; b.textContent = 'Save'; } };
-  $('#vedit').onclick = () => editParsed(p);
-  $('#vagain').onclick = () => SR ? listen() : voiceSheet('idle', text);
+  const parts = splitCommands(text);
+  const found = [], notUnderstood = [];
+  (parts.length ? parts : [text]).forEach(part => {
+    const p = parseVoice(part), d = describe(p);
+    if (!d) notUnderstood.push(part);
+    else if (!allowed(p)) notUnderstood.push(part + ' (adults only)');
+    else found.push({ p, d, part, keep: true });
+  });
+  if (!found.length) { voiceSheet('idle', text, 'Sorry, I couldn\'t understand that. Try one of the examples below.'); return; }
+  const draw = () => {
+    const kept = found.filter(f => f.keep);
+    openSheet('<h2 style="margin-top:0">' + (found.length > 1 ? 'I understood ' + found.length + ' things' : h(found[0].d.title)) + '</h2><p class="mute" style="margin-top:-4px">You said: “' + h(text) + '”</p>' +
+      found.map((f, n) => '<div class="card" style="margin-top:10px' + (f.keep ? '' : ';opacity:.45') + '">' + (found.length > 1 ? '<div class="row between" style="margin-bottom:6px"><b>' + h(f.d.title) + '</b><button class="chip" data-tog="' + n + '">' + (f.keep ? 'Remove' : 'Add back') + '</button></div>' : '') + '<div class="kv">' + f.d.html + '</div>' + (found.length > 1 || f.p.kind !== 'tick' ? '<button class="chip" style="margin-top:8px" data-ed="' + n + '">Edit</button>' : '') + '</div>').join('') +
+      (notUnderstood.length ? '<div class="err" style="margin-top:12px">Not understood: ' + h(notUnderstood.join(' · ')) + '</div>' : '') +
+      '<div class="row" style="margin-top:16px"><button class="btn" id="vsave" style="flex:1"' + (kept.length ? '' : ' disabled') + '>' + (found.length > 1 ? 'Save all (' + kept.length + ')' : 'Save') + '</button><button class="btn ghost" data-act="close">Cancel</button></div>' +
+      '<button class="btn ghost full" style="margin-top:10px" id="vagain">🎤 Say again</button>');
+    $('#pane').querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const f = found[+b.dataset.tog]; f.keep = !f.keep; draw(); });
+    $('#pane').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editParsed(found[+b.dataset.ed].p));
+    $('#vsave').onclick = async () => {
+      const b = $('#vsave'); b.disabled = true; b.textContent = 'Saving…';
+      let ok = 0;
+      for (const f of found.filter(f => f.keep)) { try { await saveParsed(f.p); ok++; } catch (e) { console.error(e); } }
+      if (ok) { toast(ok === 1 ? 'Saved by voice ✓' : ok + ' items saved by voice ✓'); closeSheet(); } else { toast('Could not save. Please try again.'); b.disabled = false; b.textContent = 'Save'; }
+    };
+    $('#vagain').onclick = () => SR ? listen() : voiceSheet('idle', text);
+  };
+  draw();
 }
-let rec = null;
+let rec = null, wantListen = false;
 function listen() {
   if (!SR) { voiceSheet('idle', ''); return; }
-  try { if (rec) rec.abort(); } catch (e) {}
-  rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  let finalText = '', heard = '';
+  try { if (rec) { wantListen = false; rec.abort(); } } catch (e) {}
+  let finals = '', interim = '';
+  const show = () => { const v = $('#vt'); if (v) v.value = (finals + ' ' + interim).replace(/\s+/g, ' ').trim(); };
   voiceSheet('listening', '');
-  rec.onresult = e => { heard = ''; for (let i = 0; i < e.results.length; i++) { heard += e.results[i][0].transcript; if (e.results[i].isFinal) finalText = heard; } const v = $('#vt'); if (v) v.value = heard; };
-  rec.onerror = e => { const m = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Microphone is blocked. Allow the mic for this site in Chrome (🔒 next to the address → Permissions → Microphone), or type below.' : e.error === 'no-speech' ? 'I didn\'t hear anything. Tap the mic and try again.' : e.error === 'network' ? 'Voice needs internet. Check your connection or type below.' : ''; if (m) voiceSheet('idle', heard, m); };
-  rec.onend = () => { const t = (finalText || heard).trim(); if (t) handleSpeech(t); else if ($('#vstate')) { $('#vstate').textContent = 'Tap the mic and speak'; const b = $('#vmic'); if (b) b.classList.add('off'); } };
-  try { rec.start(); } catch (e) { voiceSheet('idle', '', 'Could not start the microphone. Type below instead.'); }
+  const st = $('#vstate'); if (st) st.innerHTML = 'Listening… speak, then tap <b>Done</b>';
+  const doneBtn = document.createElement('button'); doneBtn.className = 'btn full'; doneBtn.style.marginBottom = '10px'; doneBtn.type = 'button'; doneBtn.textContent = '✓ Done';
+  $('#vf').before(doneBtn);
+  const finish = () => { wantListen = false; try { rec.stop(); } catch (e) {} setTimeout(() => { const t = ($('#vt') ? $('#vt').value : finals).trim(); handleSpeech(t); }, 350); };
+  doneBtn.onclick = finish;
+  $('#vmic').onclick = finish;
+  wantListen = true;
+  const start = () => {
+    rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    rec.onresult = e => { interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const tx = e.results[i][0].transcript; if (e.results[i].isFinal) finals += ' ' + tx; else interim += tx; } show(); };
+    rec.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { wantListen = false; voiceSheet('idle', finals.trim(), 'Microphone is blocked. Allow the mic for this site in Chrome (🔒 next to the address → Permissions → Microphone), or type below.'); }
+      else if (e.error === 'network') { wantListen = false; voiceSheet('idle', finals.trim(), 'Voice needs internet. Check your connection or type below.'); }
+    };
+    rec.onend = () => { if (interim) { finals += ' ' + interim; interim = ''; show(); } if (wantListen && $('#sheet').classList.contains('open') && $('#vstate')) { try { start(); } catch (e) {} } };
+    try { rec.start(); } catch (e) { wantListen = false; voiceSheet('idle', finals.trim(), 'Could not start the microphone. Type below instead.'); }
+  };
+  start();
 }
 $('#mic').onclick = () => { if (S.me) listen(); };
 
