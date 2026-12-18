@@ -448,7 +448,7 @@ async function submit(form, fn, msg) {
 function onDel(fn, msg) { const d = $('#del'); if (d) d.onclick = async () => { if (d.dataset.sure) { if (await run(fn(), msg)) closeSheet(); } else { d.dataset.sure = 1; d.textContent = 'Tap again to delete'; } }; }
 
 function routineForm(r) {
-  r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: 'ALL', start: today(), active: true };
+  r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: S.email, start: today(), active: true };
   openSheet('<h2 style="margin-top:0">' + (r.id ? 'Edit routine' : 'New routine') + '</h2><form id="f"><label for="a">What</label><input id="a" required maxlength="80" value="' + h(r.title) + '" placeholder="Morning routine"><label for="b">Time</label><input id="b" type="time" required value="' + h(r.time) + '"><label for="c">Repeats</label><select id="c">' + opt('daily', 'Every day', r.repeat) + opt('days', 'Selected days', r.repeat) + opt('monthly', 'Every month (same date)', r.repeat) + opt('once', 'Only once', r.repeat) + '</select><div id="dd"' + (r.repeat === 'days' ? '' : ' hidden') + '><label>Days</label><div class="chips">' + DOW.map(d => '<button type="button" class="chip' + ((r.days || []).includes(d) ? ' on' : '') + '" data-day="' + d + '">' + d + '</button>').join('') + '</div></div><label for="w">For</label><select id="w">' + opt('ALL', 'Everyone', r.who) + members().map(m => opt(m.id, m.name, r.who)).join('') + '</select><label for="s">Start date</label><input id="s" type="date" required value="' + h(r.start) + '">' + btns('Save routine', r.id ? 'Delete routine' : '') + '</form>');
   $('#c').onchange = e => $('#dd').hidden = e.target.value !== 'days';
   $('#dd').onclick = e => { const b = e.target.closest('[data-day]'); if (b) b.classList.toggle('on'); };
@@ -645,7 +645,7 @@ function parseVoice(raw) {
     if (repeat === 'daily' && !/\b(daily|every|routine|habit)\b/.test(t) && date) repeat = 'once';
     const tm = time ? time.v : /\bmorning\b/.test(t) ? '07:00' : /\bafternoon\b/.test(t) ? '14:00' : /\bevening\b/.test(t) ? '18:00' : /\bnight\b/.test(t) ? '21:00' : '07:00';
     const title = cap(tidy(t, [time && time.raw, who && who.raw ? ' ' + who.raw + ' ' : '', who && who.raw ? who.raw + "'s" : '', ' routine ', ' daily ', ' every day ', ' everyday ', ' weekdays ', ' weekends ', ' remind me to ', ' remind ', ' reminder ', ' habit ', ' monthly ', ' every month ', ' everyone ', ' everybody ', ' family ', ' me ', ' myself ', date && repeat === 'once' ? date.raw : ''].concat(WEEKDAYS.map(w => ' ' + w + 's ')).concat(WEEKDAYS.map(w => ' ' + w + ' '))));
-    if (title) return { kind: 'routine', data: { title, time: tm, repeat, days: repeat === 'days' ? days : ['Mon','Tue','Wed','Thu','Fri'], who: who ? who.v : 'ALL', start: repeat === 'once' && date ? date.v : today(), active: true } };
+    if (title) return { kind: 'routine', data: { title, time: tm, repeat, days: repeat === 'days' ? days : ['Mon','Tue','Wed','Thu','Fri'], who: who ? who.v : S.email, start: repeat === 'once' && date ? date.v : today(), active: true } };
   }
   // 5) calendar events
   const ev = t.match(/\b(birthday|bday|anniversary|function|wedding|marriage|reception|engagement|appointment|doctor|dentist|festival|pooja|puja|meeting|exam|ptm|school event|event)\b/);
@@ -705,7 +705,7 @@ function editParsed(p) {
   if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
   if (p.kind === 'tick') { closeSheet(); }
 }
-const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
+const EXAMPLES = ['Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Prayer at 9 pm daily for everyone', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
 function voiceSheet(state, text, info) {
   const canMic = !!SR;
   openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
