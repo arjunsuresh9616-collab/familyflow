@@ -91,6 +91,11 @@ nav.tabs svg{width:24px;height:24px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,142,90,.5)}70%{box-shadow:0 0 0 18px rgba(30,142,90,0)}100%{box-shadow:0 0 0 0 rgba(30,142,90,0)}}
 .said{background:var(--g2);border-radius:14px;padding:12px;font-weight:600;min-height:48px}
 .kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 10px;font-size:15px}.kv span{color:var(--mute)}
+body.badge nav.tabs{bottom:64px;border-bottom:1px solid var(--line)}
+body.badge .fab{bottom:calc(136px + env(safe-area-inset-bottom))}
+body.badge .toast{bottom:calc(148px + env(safe-area-inset-bottom))}
+body.badge .app{padding-bottom:calc(214px + env(safe-area-inset-bottom))}
+body.badge .sheet .pane{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -831,6 +836,9 @@ document.addEventListener('click', e => {
 setInterval(() => { if (S.me && S._day !== today()) { S._day = today(); ensureTasks(); render(); } }, 60000);
 S._day = today();
 
+// Netlify free plan shows a badge at the bottom-right; keep the menu above it.
+const badgeCheck = () => document.body.classList.toggle('badge', !!document.getElementById('nl-badge-frame'));
+new MutationObserver(badgeCheck).observe(document.body, { childList: true }); badgeCheck();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
