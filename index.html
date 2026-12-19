@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FamilyFlow</title>
+<title>Noah and Jenie Home</title>
 <meta name="theme-color" content="#1e8e5a">
+<meta name="application-name" content="N&amp;J Home">
+<meta name="apple-mobile-web-app-title" content="N&amp;J Home">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -32,7 +34,7 @@ h2{font-size:18px;margin:22px 0 10px;font-weight:700}
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;min-height:44px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 .top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--g)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(16px,4.6vw,20px);color:var(--g)}
 .sync{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--g)}.dot.off{background:#e0a100}
 .hero{background:linear-gradient(160deg,#1e8e5a,#2fae74);color:#fff;border-radius:22px;padding:20px;position:relative;overflow:hidden}
@@ -102,10 +104,10 @@ body.badge .sheet .pane{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><img src="icon-192.png" width="28" height="28" alt="" style="border-radius:8px">FamilyFlow</div>
+    <div class="brand"><img src="icon-192.png" width="28" height="28" alt="" style="border-radius:8px">Noah and Jenie Home</div>
     <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Starting…</span></div>
   </header>
-  <main id="view"><div class="empty">Loading FamilyFlow…</div></main>
+  <main id="view"><div class="empty">Loading Noah and Jenie Home…</div></main>
 </div>
 <nav class="tabs" id="tabs" hidden><div id="tabsInner"></div></nav>
 <button class="fab" id="mic" hidden aria-label="Voice assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -175,9 +177,9 @@ const stamp = () => new Date().toISOString();
 // ======================= AUTH =======================
 function loginView(msg) {
   $('#tabs').hidden = true; $('#mic').hidden = true; sync(true, '');
-  $('#view').innerHTML = heroArt('Welcome to FamilyFlow', 'Routines, meals, shopping and money for the whole family, in one place.') +
+  $('#view').innerHTML = heroArt('Welcome to Noah and Jenie Home', 'Routines, meals, shopping and money for the whole family, in one place.') +
     (msg ? '<div class="err">' + h(msg) + '</div>' : '') +
-    '<div class="card" style="margin-top:14px"><button class="gbtn" id="gsign"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-3.9-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="mute center" style="margin:10px 0 0">Only Gmail IDs added by the family admin can open FamilyFlow.</p></div>';
+    '<div class="card" style="margin-top:14px"><button class="gbtn" id="gsign"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-3.9-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="mute center" style="margin:10px 0 0">Only Gmail IDs added by the family admin can open this app.</p></div>';
   $('#gsign').onclick = async () => {
     const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     try { await A.signInWithPopup(auth, p); }
@@ -189,8 +191,8 @@ function loginView(msg) {
 }
 function blockedView(email) {
   $('#tabs').hidden = true; $('#mic').hidden = true;
-  $('#view').innerHTML = heroArt('Not added yet', 'FamilyFlow is private to your family.') +
-    '<div class="card" style="margin-top:14px"><p style="margin-top:0">Your Gmail <b>' + h(email) + '</b> is not in the family list, or access was turned off.</p><p class="mute">Ask the family admin to add this Gmail in FamilyFlow → More → Family, then tap Try again.</p><div class="row"><button class="btn" id="retry" style="flex:1">Try again</button><button class="btn ghost" id="out">Use another Gmail</button></div></div>';
+  $('#view').innerHTML = heroArt('Not added yet', 'Noah and Jenie Home is private to your family.') +
+    '<div class="card" style="margin-top:14px"><p style="margin-top:0">Your Gmail <b>' + h(email) + '</b> is not in the family list, or access was turned off.</p><p class="mute">Ask the family admin to add this Gmail in the app → More → Family, then tap Try again.</p><div class="row"><button class="btn" id="retry" style="flex:1">Try again</button><button class="btn ghost" id="out">Use another Gmail</button></div></div>';
   $('#retry').onclick = () => location.reload();
   $('#out').onclick = () => A.signOut(auth);
 }
@@ -435,10 +437,10 @@ function more() {
       S.d.members.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(m => '<button class="item" ' + (isAdmin() ? 'data-act="editMember" data-id="' + h(m.id) + '"' : '') + '>' + avatar(m.id) + '<div class="t"><div>' + h(m.name) + (m.id === S.email ? ' <span class="pill">You</span>' : '') + '</div><div>' + h(m.id) + ' · ' + h(m.role) + (m.active ? '' : ' · <b style="color:var(--red)">blocked</b>') + '</div></div></button>').join('') + '</div>' +
       (isAdmin() ? '<p class="mute" style="margin-top:12px">To give access: add the person\'s Gmail here and share the app link. They tap “Sign in with Google” with that Gmail. To remove access, tap the person and turn Access off.</p>' : '<p class="mute">Only the admin can add or change family members.</p>');
   }
-  const L = [['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in FamilyFlow']];
+  const L = [['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in the family']];
   return '<h1 style="margin-top:8px">More</h1><div class="list" style="margin-top:14px">' + L.map(([k, i, t, s]) => '<button class="item" data-act="set" data-k="moreView" data-v="' + k + '"><span class="ic" style="background:var(--g2)">' + i + '</span><div class="t"><div>' + t + '</div><div>' + s + '</div></div></button>').join('') + '</div>' +
     '<h2>Account</h2><div class="list"><div class="item"><div class="t"><div>' + h(S.me.name) + ' <span class="pill">' + h(S.me.role) + '</span></div><div>' + h(S.email) + '</div></div></div><button class="item" data-act="signOut"><div class="t"><div>Sign out</div><div>Use a different Gmail</div></div></button></div>' +
-    '<p class="mute" style="margin-top:14px">Tip: in Chrome tap ⋮ → <b>Install app</b> (or Add to Home screen) to open FamilyFlow like a normal app.</p>';
+    '<p class="mute" style="margin-top:14px">Tip: in Chrome tap ⋮ → <b>Install app</b> (or Add to Home screen) to open Noah and Jenie Home like a normal app.</p>';
 }
 function tripCalc(t) {
   const n = k => +t[k] || 0;
