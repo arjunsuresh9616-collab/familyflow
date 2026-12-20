@@ -429,11 +429,12 @@ function evItem(e) {
   return '<button class="item" ' + (isAdult() ? 'data-act="editEvent" data-id="' + h(e.id) + '"' : '') + '><span class="ic" style="background:var(--r)">' + ty[1].split(' ')[0] + '</span><div class="t"><div>' + h(e.title) + '</div><div>' + h(fmt(e.on)) + (e.time ? ' · ' + h(fmtTime(e.time)) : '') + h(age) + (e.on === today() ? ' · Today!' : '') + '</div></div></button>';
 }
 function more() {
-  if (S.moreView === 'notes') {
+  if (NOTE_KINDS[S.moreView]) {
+    const K = NOTE_KINDS[S.moreView];
     setTimeout(() => { const q = $('#nq'); if (q) { q.value = S.noteQ; q.oninput = () => { S.noteQ = q.value; drawNotes(); }; } drawNotes(); }, 0);
-    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button><button class="btn" data-act="newNote">+ Note</button></div>' +
-      '<h1 style="margin-top:10px">🔒 My private notes</h1><p class="mute" style="margin:6px 0 12px">Only you (' + h(S.email) + ') can see these. Other family members – even the admin – cannot open them.</p>' +
-      '<input id="nq" type="search" placeholder="Search my notes" autocomplete="off"><div class="list" id="nlist" style="margin-top:12px"></div>';
+    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button><button class="btn" data-act="newNote">' + K.add + '</button></div>' +
+      '<h1 style="margin-top:10px">' + K.icon + ' ' + K.title + '</h1><p class="mute" style="margin:6px 0 12px">🔒 Only you (' + h(S.email) + ') can see these. Other family members – even the admin – cannot open them.</p>' +
+      '<input id="nq" type="search" placeholder="Search" autocomplete="off"><div class="list" id="nlist" style="margin-top:12px"></div>';
   }
   if (S.moreView === 'calendar') {
     const list = upcoming(365);
@@ -448,7 +449,7 @@ function more() {
       S.d.members.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(m => '<button class="item" ' + (isAdmin() ? 'data-act="editMember" data-id="' + h(m.id) + '"' : '') + '>' + avatar(m.id) + '<div class="t"><div>' + h(m.name) + (m.id === S.email ? ' <span class="pill">You</span>' : '') + '</div><div>' + h(m.id) + ' · ' + h(m.role) + (m.active ? '' : ' · <b style="color:var(--red)">blocked</b>') + '</div></div></button>').join('') + '</div>' +
       (isAdmin() ? '<p class="mute" style="margin-top:12px">To give access: add the person\'s Gmail here and share the app link. They tap “Sign in with Google” with that Gmail. To remove access, tap the person and turn Access off.</p>' : '<p class="mute">Only the admin can add or change family members.</p>');
   }
-  const L = [['notes','🔒','My private notes','Only you can see these'],['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in the family']];
+  const L = [['notes','🔒','My private notes','Only you can see these'],['ideas','💡','My ideas','Private – only you'],['remember','🧠','Want to remember','Private – only you'],['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in the family']];
   return '<h1 style="margin-top:8px">More</h1><div class="list" style="margin-top:14px">' + L.map(([k, i, t, s]) => '<button class="item" data-act="set" data-k="moreView" data-v="' + k + '"><span class="ic" style="background:var(--g2)">' + i + '</span><div class="t"><div>' + t + '</div><div>' + s + '</div></div></button>').join('') + '</div>' +
     '<h2>Account</h2><div class="list"><div class="item"><div class="t"><div>' + h(S.me.name) + ' <span class="pill">' + h(S.me.role) + '</span></div><div>' + h(S.email) + '</div></div></div><button class="item" data-act="signOut"><div class="t"><div>Sign out</div><div>Use a different Gmail</div></div></button></div>' +
     '<p class="mute" style="margin-top:14px">Tip: in Chrome tap ⋮ → <b>Install app</b> (or Add to Home screen) to open Noah and Jenie Home like a normal app.</p>';
@@ -465,20 +466,27 @@ function drawNotes() {
   const box = $('#nlist'); if (!box) return;
   if (S.notesErr) { box.innerHTML = '<div class="empty">🔒 Private notes are being set up. Please try again a little later.</div>'; return; }
   const q = S.noteQ.trim().toLowerCase();
-  const list = S.d.notes.filter(n => !q || (String(n.title) + ' ' + String(n.body)).toLowerCase().includes(q))
+  const K = NOTE_KINDS[S.moreView] || NOTE_KINDS.notes;
+  const list = S.d.notes.filter(n => kindOf(n) === K.kind).filter(n => !q || (String(n.title) + ' ' + String(n.body)).toLowerCase().includes(q))
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  box.innerHTML = list.length ? list.map(n => '<button class="item" data-act="editNote" data-id="' + h(n.id) + '"><span class="ic" style="background:var(--y)">' + (n.pinned ? '📌' : '📝') + '</span><div class="t"><div>' + h(n.title || 'Untitled') + '</div><div>' + h(String(n.body || '').replace(/\s+/g, ' ').slice(0, 80)) + '</div><div>' + h(fmt(String(n.updatedAt || '').slice(0, 10))) + '</div></div></button>').join('')
-    : '<div class="empty">' + (q ? 'No notes match “' + h(S.noteQ) + '”.' : 'No notes yet. Tap + Note, or say “Note: …” to the mic.') + '</div>';
+  box.innerHTML = list.length ? list.map(n => '<button class="item" data-act="editNote" data-id="' + h(n.id) + '"><span class="ic" style="background:' + K.bg + '">' + (n.pinned ? '📌' : K.ic) + '</span><div class="t"><div>' + h(n.title || 'Untitled') + '</div><div>' + h(String(n.body || '').replace(/\s+/g, ' ').slice(0, 80)) + '</div><div>' + h(fmt(String(n.updatedAt || '').slice(0, 10))) + '</div></div></button>').join('')
+    : '<div class="empty">' + (q ? 'Nothing matches “' + h(S.noteQ) + '”.' : K.empty) + '</div>';
 }
 const notesCol = () => F.collection(db, 'private', S.email, 'notes');
+const NOTE_KINDS = { notes: { kind: 'note', icon: '🔒', title: 'My private notes', one: 'note', add: '+ Note', ph: 'Write anything…', empty: 'No notes yet. Tap + Note, or say “Note: …” to the mic.', ic: '📝', bg: 'var(--y)' },
+  ideas: { kind: 'idea', icon: '💡', title: 'My ideas', one: 'idea', add: '+ Idea', ph: 'Describe your idea…', empty: 'No ideas yet. Tap + Idea, or say “Idea: …” to the mic.', ic: '💡', bg: 'var(--g2)' },
+  remember: { kind: 'remember', icon: '🧠', title: 'Want to remember', one: 'thing to remember', add: '+ Add', ph: 'What do you want to remember?', empty: 'Nothing saved yet. Tap + Add, or say “Remember: …” to the mic.', ic: '🧠', bg: 'var(--p)' } };
+const kindOf = n => n.kind || 'note';
+const viewOfKind = k => k === 'idea' ? 'ideas' : k === 'remember' ? 'remember' : 'notes';
 function noteForm(n) {
-  n = n || { title: '', body: '', pinned: false };
-  openSheet('<h2 style="margin-top:0">' + (n.id ? 'Edit note' : 'New private note') + '</h2><p class="mute" style="margin-top:-6px">🔒 Only you can see this.</p><form id="f"><label for="a">Title</label><input id="a" maxlength="80" value="' + h(n.title) + '" placeholder="e.g. Ideas"><label for="b">Note</label><textarea id="b" rows="9" maxlength="5000" placeholder="Write anything…">' + h(n.body) + '</textarea><label class="row" style="font-weight:600"><input id="c" type="checkbox" style="width:auto;min-height:0"' + (n.pinned ? ' checked' : '') + '> 📌 Pin to top</label>' + btns('Save note', n.id ? 'Delete note' : '') + '</form>');
+  const K = NOTE_KINDS[n && n.kind ? viewOfKind(n.kind) : S.moreView] || NOTE_KINDS.notes;
+  n = n || { title: '', body: '', pinned: false, kind: K.kind };
+  openSheet('<h2 style="margin-top:0">' + K.icon + ' ' + (n.id ? 'Edit ' + K.one : 'New ' + K.one) + '</h2><p class="mute" style="margin-top:-6px">🔒 Only you can see this.</p><form id="f"><label for="a">Title</label><input id="a" maxlength="80" value="' + h(n.title) + '" placeholder="e.g. Ideas"><label for="b">Note</label><textarea id="b" rows="9" maxlength="5000" placeholder="' + K.ph + '">' + h(n.body) + '</textarea><label class="row" style="font-weight:600"><input id="c" type="checkbox" style="width:auto;min-height:0"' + (n.pinned ? ' checked' : '') + '> 📌 Pin to top</label>' + btns('Save', n.id ? 'Delete' : '') + '</form>');
   $('#f').onsubmit = e => { e.preventDefault();
     const body = $('#b').value.trim(), title = $('#a').value.trim() || body.split('\n')[0].slice(0, 40);
     if (!title && !body) { toast('Write something first'); return; }
-    const data = { title, body, pinned: $('#c').checked, updatedAt: stamp() };
-    submit(e.target, () => n.id ? F.updateDoc(F.doc(notesCol(), n.id), data) : F.addDoc(notesCol(), Object.assign(data, { createdAt: stamp() })), 'Note saved 🔒');
+    const data = { title, body, pinned: $('#c').checked, kind: n.kind || K.kind, updatedAt: stamp() };
+    submit(e.target, () => n.id ? F.updateDoc(F.doc(notesCol(), n.id), data) : F.addDoc(notesCol(), Object.assign(data, { createdAt: stamp() })), 'Saved 🔒');
   };
   if (n.id) onDel(() => F.deleteDoc(F.doc(notesCol(), n.id)), 'Note deleted');
 }
@@ -657,7 +665,11 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function parseVoice(raw) {
   const t = cleanSpeech(raw);
   const nm = String(raw || '').match(/^\s*(?:please\s+)?(?:make a note|take a note|write a note|add a note|add note|new note|private note|note down|notes?)\b[\s:,-]*(.*)$/i);
-  if (nm && nm[1].trim()) { const body = cap(nm[1].trim()); return { kind: 'note', data: { title: body.split(/\s+/).slice(0, 5).join(' '), body, pinned: false } }; }
+  if (nm && nm[1].trim()) { const body = cap(nm[1].trim()); return { kind: 'note', data: { title: body.split(/\s+/).slice(0, 5).join(' '), body, pinned: false, kind: 'note' } }; }
+  const im = String(raw || '').match(/^\s*(?:please\s+)?(?:new idea|my idea|an idea|idea|ideas)\b[\s:,-]*(.*)$/i);
+  if (im && im[1].trim()) { const body = cap(im[1].trim()); return { kind: 'note', data: { title: body.split(/\s+/).slice(0, 5).join(' '), body, pinned: false, kind: 'idea' } }; }
+  const rm = String(raw || '').match(/^\s*(?:please\s+)?(?:i want to remember|want to remember|remember that|remember to|remember|don't forget|do not forget)\b[\s:,-]*(.*)$/i);
+  if (rm && rm[1].trim()) { const body = cap(rm[1].trim()); return { kind: 'note', data: { title: body.split(/\s+/).slice(0, 5).join(' '), body, pinned: false, kind: 'remember' } }; }
   const date = vDate(t), time = vTime(t), who = vMember(t);
   // 1) tick a routine as done
   if (/\b(done|completed|finished|over)\b/.test(t) && !/\b(spent|paid|buy|add)\b/.test(t)) {
@@ -727,7 +739,7 @@ function describe(p) {
   if (p.kind === 'routine') { const r = p.data; return { title: '✅ New routine', html: row('What', r.title) + row('Time', fmtTime(r.time)) + row('Repeats', r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Every month' : r.repeat === 'once' ? 'Once on ' + fmt(r.start) : r.days.join(', ')) + row('For', nm(r.who)) }; }
   if (p.kind === 'meal') return { title: '🍽 Plan meal', html: row('Meal', cap(p.data.type)) + row('Dish', p.data.dish) + row('Date', fmt(p.data.date)) };
   if (p.kind === 'event') { const e = p.data; return { title: '📅 New event', html: row('Title', e.title) + row('Date', fmt(e.date)) + (e.time ? row('Time', fmtTime(e.time)) : '') + row('Repeats', e.yearly ? 'Every year' : 'Once') }; }
-  if (p.kind === 'note') return { title: '🔒 Private note', html: row('Note', p.data.body) + row('Who sees it', 'Only you') };
+  if (p.kind === 'note') { const K = NOTE_KINDS[viewOfKind(p.data.kind)]; return { title: K.icon + ' ' + K.title, html: row(p.data.kind === 'idea' ? 'Idea' : p.data.kind === 'remember' ? 'Remember' : 'Note', p.data.body) + row('Who sees it', 'Only you') }; }
   if (p.kind === 'tick') return { title: '⭐ Mark routine done', html: row('Routine', p.task.title) + row('For', nm(p.task.who)) };
   return null;
 }
@@ -755,9 +767,9 @@ function editParsed(p) {
   if (p.kind === 'meal') { S.tab = 'meals'; S.weekOff = 0; S.mealDay = p.data.date; render(); return mealForm(p.data.type, p.data.dish, p.data.date); }
   if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
   if (p.kind === 'tick') { closeSheet(); }
-  if (p.kind === 'note') { S.tab = 'more'; S.moreView = 'notes'; render(); return noteForm(Object.assign({}, p.data)); }
+  if (p.kind === 'note') { S.tab = 'more'; S.moreView = viewOfKind(p.data.kind); render(); return noteForm(Object.assign({}, p.data)); }
 }
-const EXAMPLES = ['Spent 500 on groceries then add milk 2 litres', 'Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done', 'Note: call the electrician on Monday'];
+const EXAMPLES = ['Spent 500 on groceries then add milk 2 litres', 'Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done', 'Note: call the electrician on Monday', 'Idea: start a weekend vegetable stall', "Remember: Jenie's school fees due on 5th"];
 function voiceSheet(state, text, info) {
   const canMic = !!SR;
   openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
@@ -836,7 +848,7 @@ $('#mic').onclick = () => { if (S.me) listen(); };
 // ======================= TAPS =======================
 const ACT = {
   close: () => closeSheet(),
-  set: d => { S[d.k] = d.v; render(); if (d.k === 'moreView' || d.k === 'moneyR') window.scrollTo(0, 0); },
+  set: d => { if (d.k === 'moreView') S.noteQ = ''; S[d.k] = d.v; render(); if (d.k === 'moreView' || d.k === 'moneyR') window.scrollTo(0, 0); },
   week: d => { S.weekOff += +d.v; S.mealDay = ''; render(); },
   goMeals: () => { S.tab = 'meals'; S.weekOff = 0; S.mealDay = today(); render(); },
   newRoutine: () => isAdult() ? routineForm() : toast('Ask an adult to add routines'),
