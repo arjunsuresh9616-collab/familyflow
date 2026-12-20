@@ -33,5 +33,9 @@ service cloud.firestore {
     }
     // Shopping list: everyone in the family can add and tick.
     match /items/{id} { allow read, write: if isMember(); }
+    // Private notes: ONLY the owner's own Gmail can read or write. Nobody else - not even the admin.
+    match /private/{email}/notes/{id} {
+      allow read, write: if signedIn() && em() == email && isMember();
+    }
   }
 }

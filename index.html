@@ -162,8 +162,8 @@ function errMsg(e) {
 async function run(p, okMsg) { try { await p; if (okMsg) toast(okMsg); return true; } catch (e) { console.error(e); toast(errMsg(e)); return false; } }
 
 // ======================= STATE =======================
-const S = { user: null, email: '', me: null, tab: 'home', d: { members: [], routines: [], tasks: [], meals: [], recipes: [], items: [], tx: [], budgets: [], events: [], trips: [] },
-  unsub: [], mealDay: '', weekOff: 0, shopF: 'pending', taskF: 'mine', person: '', moneyR: 'month', moneyDay: '', moreView: 'menu', ready: {} };
+const S = { user: null, email: '', me: null, tab: 'home', d: { members: [], routines: [], tasks: [], meals: [], recipes: [], items: [], tx: [], budgets: [], events: [], trips: [], notes: [] },
+  unsub: [], noteQ: '', mealDay: '', weekOff: 0, shopF: 'pending', taskF: 'mine', person: '', moneyR: 'month', moneyDay: '', moreView: 'menu', ready: {} };
 const isAdmin = () => S.me && S.me.role === 'admin';
 const isAdult = () => S.me && (S.me.role === 'admin' || S.me.role === 'adult');
 const members = () => S.d.members.filter(m => m.active);
@@ -233,6 +233,11 @@ function start() {
       schedule();
     }, e => { console.error(name, e); if (name === 'members') blockedView(S.email); }));
   });
+  // Private notes: stored under this Gmail only; database rules block everyone else.
+  S.unsub.push(F.onSnapshot(F.collection(db, 'private', S.email, 'notes'), snap => {
+    S.d.notes = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    if (S.tab === 'more' && S.moreView === 'notes') drawNotes(); else schedule();
+  }, e => { console.error('notes', e); S.notesErr = true; if (S.tab === 'more' && S.moreView === 'notes') drawNotes(); }));
   buildTabs(); $('#tabs').hidden = false; $('#mic').hidden = false; render();
 }
 let rafId = 0;
@@ -424,6 +429,12 @@ function evItem(e) {
   return '<button class="item" ' + (isAdult() ? 'data-act="editEvent" data-id="' + h(e.id) + '"' : '') + '><span class="ic" style="background:var(--r)">' + ty[1].split(' ')[0] + '</span><div class="t"><div>' + h(e.title) + '</div><div>' + h(fmt(e.on)) + (e.time ? ' · ' + h(fmtTime(e.time)) : '') + h(age) + (e.on === today() ? ' · Today!' : '') + '</div></div></button>';
 }
 function more() {
+  if (S.moreView === 'notes') {
+    setTimeout(() => { const q = $('#nq'); if (q) { q.value = S.noteQ; q.oninput = () => { S.noteQ = q.value; drawNotes(); }; } drawNotes(); }, 0);
+    return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button><button class="btn" data-act="newNote">+ Note</button></div>' +
+      '<h1 style="margin-top:10px">🔒 My private notes</h1><p class="mute" style="margin:6px 0 12px">Only you (' + h(S.email) + ') can see these. Other family members – even the admin – cannot open them.</p>' +
+      '<input id="nq" type="search" placeholder="Search my notes" autocomplete="off"><div class="list" id="nlist" style="margin-top:12px"></div>';
+  }
   if (S.moreView === 'calendar') {
     const list = upcoming(365);
     return '<div class="row between" style="margin-top:8px"><button class="chip" data-act="set" data-k="moreView" data-v="menu">‹ Back</button>' + (isAdult() ? '<button class="btn" data-act="newEvent">+ Event</button>' : '') + '</div><h1 style="margin-top:10px">Calendar</h1><p class="mute">Birthdays, anniversaries, functions and appointments for the next 12 months.</p><div class="list">' + (list.length ? list.map(evItem).join('') : '<div class="empty">No events yet. Add birthdays and functions here.</div>') + '</div>';
@@ -437,7 +448,7 @@ function more() {
       S.d.members.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(m => '<button class="item" ' + (isAdmin() ? 'data-act="editMember" data-id="' + h(m.id) + '"' : '') + '>' + avatar(m.id) + '<div class="t"><div>' + h(m.name) + (m.id === S.email ? ' <span class="pill">You</span>' : '') + '</div><div>' + h(m.id) + ' · ' + h(m.role) + (m.active ? '' : ' · <b style="color:var(--red)">blocked</b>') + '</div></div></button>').join('') + '</div>' +
       (isAdmin() ? '<p class="mute" style="margin-top:12px">To give access: add the person\'s Gmail here and share the app link. They tap “Sign in with Google” with that Gmail. To remove access, tap the person and turn Access off.</p>' : '<p class="mute">Only the admin can add or change family members.</p>');
   }
-  const L = [['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in the family']];
+  const L = [['notes','🔒','My private notes','Only you can see these'],['calendar','📅','Calendar & birthdays','Events, functions, appointments'],['trips','✈️','Trip planner','Cost per person and per day'],['family','👨‍👩‍👧','Family members', isAdmin() ? 'Add Gmail, roles, access' : 'Who is in the family']];
   return '<h1 style="margin-top:8px">More</h1><div class="list" style="margin-top:14px">' + L.map(([k, i, t, s]) => '<button class="item" data-act="set" data-k="moreView" data-v="' + k + '"><span class="ic" style="background:var(--g2)">' + i + '</span><div class="t"><div>' + t + '</div><div>' + s + '</div></div></button>').join('') + '</div>' +
     '<h2>Account</h2><div class="list"><div class="item"><div class="t"><div>' + h(S.me.name) + ' <span class="pill">' + h(S.me.role) + '</span></div><div>' + h(S.email) + '</div></div></div><button class="item" data-act="signOut"><div class="t"><div>Sign out</div><div>Use a different Gmail</div></div></button></div>' +
     '<p class="mute" style="margin-top:14px">Tip: in Chrome tap ⋮ → <b>Install app</b> (or Add to Home screen) to open Noah and Jenie Home like a normal app.</p>';
@@ -448,6 +459,28 @@ function tripCalc(t) {
   const people = Math.max(1, n('people'));
   const days = t.start && t.end ? Math.max(1, Math.round((pd(t.end) - pd(t.start)) / 864e5) + 1) : Math.max(1, n('nights') + 1);
   return { total, perPerson: total / people, perDay: total / days, days, left: n('budget') ? n('budget') - total : null };
+}
+
+function drawNotes() {
+  const box = $('#nlist'); if (!box) return;
+  if (S.notesErr) { box.innerHTML = '<div class="empty">🔒 Private notes are being set up. Please try again a little later.</div>'; return; }
+  const q = S.noteQ.trim().toLowerCase();
+  const list = S.d.notes.filter(n => !q || (String(n.title) + ' ' + String(n.body)).toLowerCase().includes(q))
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  box.innerHTML = list.length ? list.map(n => '<button class="item" data-act="editNote" data-id="' + h(n.id) + '"><span class="ic" style="background:var(--y)">' + (n.pinned ? '📌' : '📝') + '</span><div class="t"><div>' + h(n.title || 'Untitled') + '</div><div>' + h(String(n.body || '').replace(/\s+/g, ' ').slice(0, 80)) + '</div><div>' + h(fmt(String(n.updatedAt || '').slice(0, 10))) + '</div></div></button>').join('')
+    : '<div class="empty">' + (q ? 'No notes match “' + h(S.noteQ) + '”.' : 'No notes yet. Tap + Note, or say “Note: …” to the mic.') + '</div>';
+}
+const notesCol = () => F.collection(db, 'private', S.email, 'notes');
+function noteForm(n) {
+  n = n || { title: '', body: '', pinned: false };
+  openSheet('<h2 style="margin-top:0">' + (n.id ? 'Edit note' : 'New private note') + '</h2><p class="mute" style="margin-top:-6px">🔒 Only you can see this.</p><form id="f"><label for="a">Title</label><input id="a" maxlength="80" value="' + h(n.title) + '" placeholder="e.g. Ideas"><label for="b">Note</label><textarea id="b" rows="9" maxlength="5000" placeholder="Write anything…">' + h(n.body) + '</textarea><label class="row" style="font-weight:600"><input id="c" type="checkbox" style="width:auto;min-height:0"' + (n.pinned ? ' checked' : '') + '> 📌 Pin to top</label>' + btns('Save note', n.id ? 'Delete note' : '') + '</form>');
+  $('#f').onsubmit = e => { e.preventDefault();
+    const body = $('#b').value.trim(), title = $('#a').value.trim() || body.split('\n')[0].slice(0, 40);
+    if (!title && !body) { toast('Write something first'); return; }
+    const data = { title, body, pinned: $('#c').checked, updatedAt: stamp() };
+    submit(e.target, () => n.id ? F.updateDoc(F.doc(notesCol(), n.id), data) : F.addDoc(notesCol(), Object.assign(data, { createdAt: stamp() })), 'Note saved 🔒');
+  };
+  if (n.id) onDel(() => F.deleteDoc(F.doc(notesCol(), n.id)), 'Note deleted');
 }
 
 // ======================= FORMS =======================
@@ -623,6 +656,8 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
 function parseVoice(raw) {
   const t = cleanSpeech(raw);
+  const nm = String(raw || '').match(/^\s*(?:please\s+)?(?:make a note|take a note|write a note|add a note|add note|new note|private note|note down|notes?)\b[\s:,-]*(.*)$/i);
+  if (nm && nm[1].trim()) { const body = cap(nm[1].trim()); return { kind: 'note', data: { title: body.split(/\s+/).slice(0, 5).join(' '), body, pinned: false } }; }
   const date = vDate(t), time = vTime(t), who = vMember(t);
   // 1) tick a routine as done
   if (/\b(done|completed|finished|over)\b/.test(t) && !/\b(spent|paid|buy|add)\b/.test(t)) {
@@ -692,6 +727,7 @@ function describe(p) {
   if (p.kind === 'routine') { const r = p.data; return { title: '✅ New routine', html: row('What', r.title) + row('Time', fmtTime(r.time)) + row('Repeats', r.repeat === 'daily' ? 'Every day' : r.repeat === 'monthly' ? 'Every month' : r.repeat === 'once' ? 'Once on ' + fmt(r.start) : r.days.join(', ')) + row('For', nm(r.who)) }; }
   if (p.kind === 'meal') return { title: '🍽 Plan meal', html: row('Meal', cap(p.data.type)) + row('Dish', p.data.dish) + row('Date', fmt(p.data.date)) };
   if (p.kind === 'event') { const e = p.data; return { title: '📅 New event', html: row('Title', e.title) + row('Date', fmt(e.date)) + (e.time ? row('Time', fmtTime(e.time)) : '') + row('Repeats', e.yearly ? 'Every year' : 'Once') }; }
+  if (p.kind === 'note') return { title: '🔒 Private note', html: row('Note', p.data.body) + row('Who sees it', 'Only you') };
   if (p.kind === 'tick') return { title: '⭐ Mark routine done', html: row('Routine', p.task.title) + row('For', nm(p.task.who)) };
   return null;
 }
@@ -710,6 +746,7 @@ async function saveParsed(p) {
   }
   if (p.kind === 'event') return F.addDoc(col('events'), Object.assign({}, p.data, { by: S.email, createdAt: now, updatedAt: now, via: 'voice' }));
   if (p.kind === 'tick') return F.updateDoc(ref('tasks', p.task.id), { done: true, doneAt: now });
+  if (p.kind === 'note') return F.addDoc(notesCol(), Object.assign({}, p.data, { createdAt: now, updatedAt: now, via: 'voice' }));
 }
 function editParsed(p) {
   if (p.kind === 'tx') { S.tab = 'money'; render(); return txForm(Object.assign({}, p.data)); }
@@ -718,8 +755,9 @@ function editParsed(p) {
   if (p.kind === 'meal') { S.tab = 'meals'; S.weekOff = 0; S.mealDay = p.data.date; render(); return mealForm(p.data.type, p.data.dish, p.data.date); }
   if (p.kind === 'event') { S.tab = 'more'; S.moreView = 'calendar'; render(); return eventForm(Object.assign({}, p.data)); }
   if (p.kind === 'tick') { closeSheet(); }
+  if (p.kind === 'note') { S.tab = 'more'; S.moreView = 'notes'; render(); return noteForm(Object.assign({}, p.data)); }
 }
-const EXAMPLES = ['Spent 500 on groceries then add milk 2 litres', 'Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done'];
+const EXAMPLES = ['Spent 500 on groceries then add milk 2 litres', 'Spent 500 on groceries today', 'Received 47000 salary', 'Add milk 2 litres and tomatoes 1 kg', 'Morning walk at 6 am every day', 'Homework at 6 pm for Anu on weekdays', 'Breakfast tomorrow idli sambar', "Amma's birthday on 25 December", 'Morning walk done', 'Note: call the electrician on Monday'];
 function voiceSheet(state, text, info) {
   const canMic = !!SR;
   openSheet('<h2 style="margin-top:0">Voice assistant</h2>' +
@@ -820,6 +858,8 @@ const ACT = {
   newTx: () => { if (S.tab !== 'money') S.tab = 'money'; render(); txForm(); },
   editTx: d => txForm(S.d.tx.find(x => x.id === d.id)),
   setBudget: d => budgetForm(d.v),
+  newNote: () => noteForm(),
+  editNote: d => noteForm(S.d.notes.find(x => x.id === d.id)),
   newEvent: () => eventForm(),
   editEvent: d => eventForm(S.d.events.find(x => x.id === d.id)),
   newTrip: () => tripForm(),
