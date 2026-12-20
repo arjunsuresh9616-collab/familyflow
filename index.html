@@ -361,7 +361,7 @@ function routines() {
     const t = tasks.find(x => x.routineId === r.id);
     const can = t && (isAdult() || t.who === S.email);
     const tick = t ? '<button class="tick' + (t.done ? ' on' : '') + '" data-act="tick" data-id="' + h(t.id) + '" aria-label="Mark done"' + (can ? '' : ' disabled') + '></button>' : '<span class="tick" style="opacity:.35" title="Not today"></span>';
-    return '<div class="item' + (t && t.done ? ' done' : '') + '">' + tick + '<button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + (t ? '' : ' · Not today') + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button>' : '') + '</div>';
+    return '<div class="item' + (t && t.done ? ' done' : '') + '">' + tick + '<button class="t" style="text-align:left" ' + (isAdult() ? 'data-act="editRoutine" data-id="' + h(r.id) + '"' : '') + '><div>' + h(r.title) + '</div><div>' + h(fmtTime(r.time)) + ' · ' + h(rep(r)) + (t ? '' : ' · Not today') + '</div></button>' + (isAdult() ? '<button class="chip' + (r.active ? ' on' : '') + '" data-act="toggleRoutine" data-id="' + h(r.id) + '">' + (r.active ? 'On' : 'Paused') + '</button><button class="chip" style="margin-left:6px" data-act="delRoutine" data-id="' + h(r.id) + '" aria-label="Delete routine">🗑</button>' : '') + '</div>';
   };
   return '<div class="row between" style="margin-top:8px"><h1>Routines</h1>' + (isAdult() ? '<button class="btn" data-act="newRoutine">+ New</button>' : '') + '</div>' +
     '<div class="chips" style="margin:14px 0 6px">' + people.map(m => '<button class="chip' + (m.id === P ? ' on' : '') + '" data-act="set" data-k="person" data-v="' + h(m.id) + '">' + h(m.id === S.email ? m.name + ' (me)' : m.name) + '</button>').join('') + '</div>' +
@@ -503,6 +503,10 @@ async function submit(form, fn, msg) {
 }
 function onDel(fn, msg) { const d = $('#del'); if (d) d.onclick = async () => { if (d.dataset.sure) { if (await run(fn(), msg)) closeSheet(); } else { d.dataset.sure = 1; d.textContent = 'Tap again to delete'; } }; }
 
+async function deleteRoutine(r) {
+  await F.deleteDoc(ref('routines', r.id));
+  try { const b = F.writeBatch(db); let n = 0; S.d.tasks.filter(x => x.routineId === r.id && !x.done).forEach(x => { b.delete(ref('tasks', x.id)); n++; }); if (n) await b.commit(); } catch (e) { console.warn(e); }
+}
 function routineForm(r) {
   r = r || { title: '', time: '07:00', repeat: 'daily', days: ['Mon','Tue','Wed','Thu','Fri'], who: (S.person && mByEmail(S.person)) ? S.person : S.email, start: today(), active: true };
   openSheet('<h2 style="margin-top:0">' + (r.id ? 'Edit routine' : 'New routine') + '</h2><form id="f"><label for="a">What</label><input id="a" required maxlength="80" value="' + h(r.title) + '" placeholder="Morning routine"><label for="b">Time</label><input id="b" type="time" required value="' + h(r.time) + '"><label for="c">Repeats</label><select id="c">' + opt('daily', 'Every day', r.repeat) + opt('days', 'Selected days', r.repeat) + opt('monthly', 'Every month (same date)', r.repeat) + opt('once', 'Only once', r.repeat) + '</select><div id="dd"' + (r.repeat === 'days' ? '' : ' hidden') + '><label>Days</label><div class="chips">' + DOW.map(d => '<button type="button" class="chip' + ((r.days || []).includes(d) ? ' on' : '') + '" data-day="' + d + '">' + d + '</button>').join('') + '</div></div><label for="w">For</label><select id="w">' + members().map(m => opt(m.id, m.name, r.who === 'ALL' ? S.email : r.who)).join('') + '</select><label for="s">Start date</label><input id="s" type="date" required value="' + h(r.start) + '">' + btns('Save routine', r.id ? 'Delete routine' : '') + '</form>');
@@ -518,7 +522,7 @@ function routineForm(r) {
       await syncTasks(Object.assign({}, r, data));
     }, 'Routine saved');
   };
-  if (r.id) onDel(async () => { await F.deleteDoc(ref('routines', r.id)); await syncTasks(Object.assign({}, r, { active: false })); }, 'Routine deleted');
+  if (r.id) onDel(() => deleteRoutine(r), 'Routine deleted');
 }
 function mealForm(type, preDish, preDate) {
   const date = preDate || S.mealDay, label = (MEALS.find(m => m[0] === type) || [])[1];
@@ -852,6 +856,9 @@ const ACT = {
   week: d => { S.weekOff += +d.v; S.mealDay = ''; render(); },
   goMeals: () => { S.tab = 'meals'; S.weekOff = 0; S.mealDay = today(); render(); },
   newRoutine: () => isAdult() ? routineForm() : toast('Ask an adult to add routines'),
+  delRoutine: (d, el) => { const r = S.d.routines.find(x => x.id === d.id); if (!r) return;
+    if (el && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Delete?'; el.style.background = 'var(--red)'; el.style.color = '#fff'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = '🗑'; el.style.background = ''; el.style.color = ''; } }, 4000); return; }
+    run(deleteRoutine(r), 'Routine deleted'); },
   editRoutine: d => routineForm(S.d.routines.find(r => r.id === d.id)),
   toggleRoutine: d => { const r = S.d.routines.find(x => x.id === d.id); if (r) run((async () => { await F.updateDoc(ref('routines', r.id), { active: !r.active }); await syncTasks(Object.assign({}, r, { active: !r.active })); })(), r.active ? 'Paused' : 'Turned on'); },
   tick: d => { const t = S.d.tasks.find(x => x.id === d.id); if (t) run(F.updateDoc(ref('tasks', t.id), { done: !t.done, doneAt: t.done ? '' : stamp() }), t.done ? 'Marked not done' : 'Done! ⭐'); },
@@ -882,7 +889,7 @@ const ACT = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b && !b.disabled) { e.preventDefault(); const f = ACT[b.dataset.act]; if (f) f(b.dataset); return; }
+  if (b && !b.disabled) { e.preventDefault(); const f = ACT[b.dataset.act]; if (f) f(b.dataset, b); return; }
   const t = e.target.closest('[data-tab]');
   if (t) { S.tab = t.dataset.tab; if (S.tab === 'more') S.moreView = 'menu'; render(); window.scrollTo(0, 0); }
 });
